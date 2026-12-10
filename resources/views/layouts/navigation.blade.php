@@ -18,6 +18,11 @@
                     <x-nav-link :href="route('letters.index')" :active="request()->routeIs('letters.*')">
                         Surat
                     </x-nav-link>
+                    @if(Auth::user()->can('viewAny', \App\Models\Organization::class))
+                        <x-nav-link :href="route('organizations.index')" :active="request()->routeIs('organizations.*')">
+                            Organisasi
+                        </x-nav-link>
+                    @endif
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                         Notifikasi
                         @if(Auth::user()->unreadNotifications()->count() > 0)
@@ -91,6 +96,11 @@
             <x-responsive-nav-link :href="route('letters.index')" :active="request()->routeIs('letters.*')">
                 Surat
             </x-responsive-nav-link>
+            @if(Auth::user()->can('viewAny', \App\Models\Organization::class))
+                <x-responsive-nav-link :href="route('organizations.index')" :active="request()->routeIs('organizations.*')">
+                    Organisasi
+                </x-responsive-nav-link>
+            @endif
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                 Notifikasi
             </x-responsive-nav-link>

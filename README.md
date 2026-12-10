@@ -20,6 +20,7 @@ dengan keputusan di bawah ada di [`agent.md`](agent.md).
 | Persetujuan Kepala Sekolah | **Hanya untuk jenis surat tertentu**: flag `letter_types.requires_principal` (default `false`). Bila `true`, ACC Waka → status `diajukan_ke_kepsek` (role `kepala_sekolah`, `current_step = kepsek`), ACC Kepala Sekolah = final; bila `false`, ACC Waka langsung final | Nilai awal seeder: `IZN` & `DANA` = true; `DISP` & `UND` = false. Admin dapat mengubah lewat CRUD jenis surat (Fase 5) |
 | Kop & tanda tangan | **Placeholder** dulu (`resources/placeholders/`, disalin seeder ke disk public); admin/waka mengunggah file asli lewat halaman **Pengaturan** (`/pengaturan`) | Setting `kop_surat_path`, `waka_signature_path`, `kepsek_signature_path`; seeder `firstOrCreate` agar unggahan admin tidak tertimpa |
 | Login | **Email atau username** — kolom `users.username` (unik, nullable) ditambahkan | Field form tetap bernama `email` (validasi string); akun demo/factory/admin selalu punya username |
+| Organisasi ekskul oleh Waka | Waka dapat **menambah ekskul baru + menugaskan pembina dari user existing** (role `pembina_ekskul`); Waka tidak boleh mengubah OSIS; pembuatan akun user tetap admin | Halaman Organisasi (`/organizations`), admin boleh semua tipe organisasi |
 | Versi Laravel | **Laravel 12** (bukan 11 seperti brief §2) | Laravel 11.x terakhir terblokir advisory keamanan Composer `PKSA-7567-ypy7-f3yn` dan sudah EOL; Laravel 12 adalah versi yang didukung. API Breeze/Blade yang dipakai tidak berubah |
 | Registrasi akun | Registrasi publik **dinonaktifkan** (`/register` → 404) | SIPS sistem internal: akun dibuat admin sekolah (menu admin pada Fase 5). Pengguna nonaktif ditolak saat login dan oleh Policy |
 
@@ -75,6 +76,11 @@ nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
   awal jalur (riwayat dipertahankan). Halaman: daftar surat (filter status
   & pencarian), detail dengan panel aksi sesuai role, riwayat, pratinjau,
   dan `/notifications`.
+- **Organisasi** (`/organizations`, admin & waka): tambah/ubah organisasi
+  (admin: semua tipe; waka: hanya ekskul) dan tugaskan pembina dari user
+  existing (`pembina_ekskul` untuk ekskul, `pembina_osis` untuk OSIS).
+  Pembina yang ditugaskan langsung bisa membuat surat untuk organisasi itu.
+  Tidak ada hapus permanen — gunakan `is_active`.
 - **Halaman Pengaturan** (`/pengaturan`, role admin & waka): identitas
   sekolah, format nomor, nama/NIP Waka & Kepala Sekolah, dan unggah kop
   surat / tanda tangan Waka / tanda tangan Kepala Sekolah (placeholder
@@ -141,6 +147,10 @@ Mencakup test Breeze bawaan (auth/profil) plus:
   Waka, ACC Waka → Kepala Sekolah bila `requires_principal`, ACC final
   Kepala Sekolah, revisi wajib catatan, tolak, pengajuan ulang dari awal
   jalur dengan riwayat utuh), penolakan transisi oleh role yang salah.
+- `tests/Feature/OrganizationsTest.php` — Waka tambah ekskul + tugaskan
+  pembina existing (pembina langsung bisa buat surat), Waka tidak bisa
+  membuat/mengubah OSIS, admin bisa semua tipe, OSIS/pembina terlarang,
+  kode unik, calon pembina harus user dengan role yang benar.
 - `tests/Feature/SettingsTest.php` — halaman Pengaturan hanya admin/waka,
   ubah teks, unggah kop/tanda tangan (dan penolakan non-gambar), default
   placeholder.

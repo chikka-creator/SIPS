@@ -10,6 +10,9 @@
 > file asli lewat halaman **Pengaturan**.
 > (3) Kolom `users.username` (unik) ditambahkan; login boleh memakai **email atau username**.
 > (4) Versi Laravel yang dipakai **12** (bukan 11 — lihat §2).
+> (5) **Waka dapat menambah organisasi ekskul baru dan menugaskan pembina dari
+> user yang sudah ada** (role `pembina_ekskul`); Waka tidak boleh mengubah
+> organisasi OSIS, dan pembuatan akun user baru tetap wewenang admin.
 > Status implementasi: Fase 1 & Fase 2 selesai; Fase 3 menunggu konfirmasi (lihat §11).
 
 ## 1. Ringkasan Proyek
@@ -36,7 +39,7 @@ Tujuan utama: menggantikan proses surat kertas/chat yang tercecer dengan alur ya
 | `osis` | Pengurus OSIS | Buat/edit/ajukan surat OSIS, lihat status surat milik OSIS |
 | `pembina_osis` | Guru pembina OSIS | Review surat OSIS: teruskan ke Waka, minta revisi, atau tolak |
 | `pembina_ekskul` | Guru pembina satu/lebih ekskul | Buat dan ajukan surat kegiatan ekskul yang dibinanya, langsung ke Waka |
-| `waka_kesiswaan` | Waka Kesiswaan | ACC/tolak/minta revisi semua surat, teruskan ke Kepala Sekolah bila jenis surat mensyaratkannya, cetak surat yang di-ACC, kelola tanda tangan & nomor surat |
+| `waka_kesiswaan` | Waka Kesiswaan | ACC/tolak/minta revisi semua surat, teruskan ke Kepala Sekolah bila jenis surat mensyaratkannya, cetak surat yang di-ACC, kelola tanda tangan & nomor surat, **tambah/ubah organisasi ekskul dan tugaskan pembina dari user yang sudah ada** (tidak boleh mengubah OSIS; tidak membuat akun user baru) |
 | `kepala_sekolah` | Kepala Sekolah | ACC final / revisi / tolak surat yang diteruskan Waka (hanya jenis surat dengan `requires_principal = true`) |
 | `admin` | Operator (mis. pengurus IT club) | Kelola akun, daftar ekskul, template surat, pengaturan sekolah termasuk unggah kop surat & tanda tangan asli. Tidak ikut menyetujui surat |
 
@@ -246,13 +249,14 @@ Pakai tabel notifikasi bawaan Laravel. Notifikasi in-app (`App\Notifications\Let
 - Cetak/unduh PDF surat disetujui, tandai `dicetak` *(Fase 3)*
 - Arsip semua surat dengan pencarian dan filter *(pencarian dasar sudah ada; arsip lengkap Fase 5)*
 - Halaman Pengaturan: unggah kop/tanda tangan, ubah nama/NIP/format nomor
+- Halaman Organisasi: tambah/ubah **ekskul**, tugaskan pembina dari user existing role `pembina_ekskul` (ditarik dari Fase 5 atas keputusan pemilik proyek)
 
 **Kepala Sekolah**
 - Antrean surat `diajukan_ke_kepsek`
 - Detail → ACC final / revisi / tolak (dengan catatan)
 
 **Admin**
-- CRUD user, organisasi, penugasan pembina, jenis surat *(Fase 5)*
+- CRUD user, organisasi, penugasan pembina, jenis surat *(Fase 5; halaman organisasi untuk admin/Waka sudah tersedia — tanpa hapus permanen, nonaktifkan lewat `is_active`)*
 - Pengaturan sekolah, kop surat, tanda tangan Waka & Kepala Sekolah, format nomor — halaman Pengaturan sudah tersedia; melengkapi CRUD adalah Fase 5
 
 ## 9. Struktur Kode yang Diharapkan
@@ -300,7 +304,7 @@ tests/Feature/      WorkflowTest, AuthorizationTest, DashboardTest, SettingsTest
 
 **Fase 4 — Mode upload**: upload + validasi, unduh ber-otorisasi, lampiran tambahan.
 
-**Fase 5 — Admin & pelengkap**: CRUD user/organisasi/jenis surat (termasuk flag `requires_principal`), pengaturan lanjutan, arsip + pencarian/filter, ekspor daftar surat (opsional).
+**Fase 5 — Admin & pelengkap**: CRUD user/jenis surat (termasuk flag `requires_principal`), pengaturan lanjutan, arsip + pencarian/filter, ekspor daftar surat (opsional). *(Sebagian ditarik lebih awal: halaman Organisasi untuk admin/Waka dengan penugasan pembina existing sudah selesai.)*
 
 **Fase 6 — Hardening**: test, rate limit login, backup DB, panduan deploy (VPS/hosting Laravel), dokumentasi pengguna singkat.
 

@@ -123,4 +123,32 @@ class LetterPolicy
         return $user->hasRole(UserRole::WakaKesiswaan)
             && $letter->status === LetterStatus::Disetujui;
     }
+
+    /**
+     * Unduh PDF surat final (disetujui/dicetak).
+     * Yang berhak: pembuat surat, Waka Kesiswaan, dan Kepala Sekolah
+     * yang memberi ACC final (approved_by = dirinya).
+     * Admin dan pembina non-pembuat hanya melihat detail di sistem.
+     */
+    public function downloadPdf(User $user, Letter $letter): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+
+        if (! in_array($letter->status, [LetterStatus::Disetujui, LetterStatus::Dicetak], true)) {
+            return false;
+        }
+
+        if ($letter->created_by === $user->id) {
+            return true;
+        }
+
+        if ($user->hasRole(UserRole::WakaKesiswaan)) {
+            return true;
+        }
+
+        return $user->hasRole(UserRole::KepalaSekolah)
+            && $letter->approved_by === $user->id;
+    }
 }

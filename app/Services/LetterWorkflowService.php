@@ -23,6 +23,10 @@ use Illuminate\Validation\ValidationException;
  */
 class LetterWorkflowService
 {
+    public function __construct(
+        private LetterNumberService $numberService,
+    ) {}
+
     public function submit(User $actor, Letter $letter): Letter
     {
         return DB::transaction(function () use ($actor, $letter) {
@@ -117,16 +121,47 @@ class LetterWorkflowService
             }
 
             $to = LetterStatus::Disetujui;
+            $approvedAt = now();
 
+            // Nomor surat resmi diterbitkan hanya pada ACC final,
+            // di dalam transaksi yang sama (row lock pada urutan nomor).
             $letter->update([
                 'status' => $to,
                 'current_step' => null,
-                'approved_at' => now(),
+                'approved_at' => $approvedAt,
                 'approved_by' => $actor->id,
+                'letter_number' => $this->numberService->generateFor($letter, $approvedAt),
             ]);
 
             $this->log($actor, $letter, ApprovalAction::Approve, $from, $to, $note);
             $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah disetujui (ACC).");
+
+            return $letter->refresh();
+        });
+    }
+
+    /**
+     * Tandai surat yang disetujui sebagai sudah dicetak (oleh Waka).
+     * Mengunduh PDF dilakukan lewat LetterPdfService; aksi ini hanya
+     * mencatat pencetakan pada status & riwayat.
+     */
+    public function print(User $actor, Letter $letter): Letter
+    {
+        return DB::transaction(function () use ($actor, $letter) {
+            $letter = $this->lockLetter($letter);
+            $this->ensureCan($actor, 'print', $letter);
+            $this->ensureStatus($letter, LetterStatus::Disetujui);
+
+            $from = $letter->status;
+            $to = LetterStatus::Dicetak;
+
+            $letter->update([
+                'status' => $to,
+                'printed_at' => now(),
+            ]);
+
+            $this->log($actor, $letter, ApprovalAction::Print, $from, $to, null);
+            $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah dicetak oleh Waka Kesiswaan.");
 
             return $letter->refresh();
         });

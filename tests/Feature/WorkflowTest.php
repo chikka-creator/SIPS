@@ -305,8 +305,9 @@ class WorkflowTest extends TestCase
         $this->assertNull($letter->current_step);
         $this->assertSame($this->waka->id, $letter->approved_by);
         $this->assertNotNull($letter->approved_at);
-        // Nomor surat diterbitkan pada Fase 3, belum saat ini.
-        $this->assertNull($letter->letter_number);
+        // Nomor surat diterbitkan saat ACC final (Fase 3).
+        $this->assertNotNull($letter->letter_number);
+        $this->assertMatchesRegularExpression('#^\d{3}/IZN/BSK/[IVX]+/\d{4}$#', $letter->letter_number);
 
         $this->assertDatabaseHas('notifications', ['notifiable_id' => $this->pembinaBasket->id]);
     }
@@ -324,6 +325,8 @@ class WorkflowTest extends TestCase
         $this->assertSame(LetterStep::Kepsek, $letter->current_step);
         $this->assertNull($letter->approved_at);
         $this->assertNull($letter->approved_by);
+        // ACC Waka di sini baru meneruskan — nomor belum diterbitkan.
+        $this->assertNull($letter->letter_number);
 
         $this->assertDatabaseHas('letter_approvals', [
             'letter_id' => $letter->id,
@@ -342,6 +345,7 @@ class WorkflowTest extends TestCase
         $this->assertSame(LetterStatus::Disetujui, $letter->status);
         $this->assertSame($this->kepsek->id, $letter->approved_by);
         $this->assertNotNull($letter->approved_at);
+        $this->assertMatchesRegularExpression('#^\d{3}/DANA/BSK/[IVX]+/\d{4}$#', $letter->letter_number);
     }
 
     public function test_kepsek_cannot_approve_before_waka(): void

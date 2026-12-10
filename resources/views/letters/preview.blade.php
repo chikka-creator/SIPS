@@ -14,7 +14,7 @@
             <div class="bg-white shadow-sm sm:rounded-lg p-8">
                 @include($templateView, ['letter' => $letter, 'settings' => $settings])
             </div>
-            <p class="text-xs text-gray-500">Pratinjau dari template surat. PDF resmi (dengan nomor surat) tersedia pada Fase 3.</p>
+            <p class="text-xs text-gray-500">Pratinjau dari template surat. PDF resmi (dengan nomor surat) dapat diunduh dari halaman detail setelah surat disetujui.</p>
         </div>
     </div>
 </x-app-layout>

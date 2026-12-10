@@ -12,8 +12,10 @@ use App\Models\Organization;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\LetterPolicy;
+use App\Services\LetterPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -123,6 +125,17 @@ class LetterController extends Controller
 
         return redirect()->route('letters.index')
             ->with('status', 'Surat draft berhasil dihapus.');
+    }
+
+    public function downloadPdf(Letter $letter, LetterPdfService $pdfService): Response
+    {
+        $this->authorize('downloadPdf', $letter);
+
+        if ($letter->mode !== LetterMode::Form) {
+            abort(422, 'PDF hanya dapat dibuat untuk surat mode formulir. Surat mode upload diunduh file aslinya (Fase 4).');
+        }
+
+        return $pdfService->downloadResponse($letter);
     }
 
     public function preview(Letter $letter): View

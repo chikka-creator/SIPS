@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Enums\LetterStatus;
 use App\Http\Requests\TransitionRequest;
 use App\Models\Letter;
+use App\Services\LetterPdfService;
 use App\Services\LetterWorkflowService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 
 class ApprovalController extends Controller
 {
     public function __construct(
         private LetterWorkflowService $workflow,
+        private LetterPdfService $pdfService,
     ) {}
 
     public function submit(TransitionRequest $request, Letter $letter): RedirectResponse
@@ -42,6 +45,16 @@ class ApprovalController extends Controller
 
         return redirect()->route('letters.show', $result)
             ->with('status', $message);
+    }
+
+    /**
+     * Cetak oleh Waka: tandai dicetak lewat workflow, lalu unduh PDF-nya.
+     */
+    public function print(TransitionRequest $request, Letter $letter): Response
+    {
+        $result = $this->workflow->print($request->user(), $letter);
+
+        return $this->pdfService->downloadResponse($result);
     }
 
     public function revise(TransitionRequest $request, Letter $letter): RedirectResponse

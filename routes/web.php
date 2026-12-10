@@ -24,6 +24,7 @@ Route::middleware('auth')->group(function () {
 
     // Surat: status hanya berubah lewat ApprovalController -> LetterWorkflowService.
     Route::get('/letters/{letter}/preview', [LetterController::class, 'preview'])->name('letters.preview');
+    Route::get('/letters/{letter}/pdf', [LetterController::class, 'downloadPdf'])->name('letters.pdf');
     Route::resource('letters', LetterController::class);
 
     Route::post('/letters/{letter}/submit', [ApprovalController::class, 'submit'])->name('letters.submit');
@@ -31,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/letters/{letter}/approve', [ApprovalController::class, 'approve'])->name('letters.approve');
     Route::post('/letters/{letter}/revise', [ApprovalController::class, 'revise'])->name('letters.revise');
     Route::post('/letters/{letter}/reject', [ApprovalController::class, 'reject'])->name('letters.reject');
+    Route::post('/letters/{letter}/print', [ApprovalController::class, 'print'])->name('letters.print');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');

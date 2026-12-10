@@ -5,10 +5,11 @@ oleh OSIS dan ekstrakurikuler. Pengaju mengirim surat lewat website, surat
 melewati jalur persetujuan sesuai asalnya, dan Waka Kesiswaan memberi ACC
 final lalu mencetak surat yang disetujui.
 
-**Status: Fase 1 (Fondasi) dan Fase 2 (surat & alur inti mode form) selesai.**
-Fase 3 (penomoran & cetak PDF) menunggu konfirmasi pemilik proyek — lihat
-bagian [Status & Fase](#status--fase). Brief lengkap yang sudah konsisten
-dengan keputusan di bawah ada di [`agent.md`](agent.md).
+**Status: Fase 1, Fase 2 (surat & alur inti mode form), dan Fase 3
+(penomoran & cetak PDF) selesai.** Fase berikutnya (mode upload) menunggu
+konfirmasi pemilik proyek — lihat bagian [Status & Fase](#status--fase).
+Brief lengkap yang sudah konsisten dengan keputusan di bawah ada di
+[`agent.md`](agent.md).
 
 ## Keputusan yang sudah dikonfirmasi pemilik proyek
 
@@ -21,6 +22,7 @@ dengan keputusan di bawah ada di [`agent.md`](agent.md).
 | Kop & tanda tangan | **Placeholder** dulu (`resources/placeholders/`, disalin seeder ke disk public); admin/waka mengunggah file asli lewat halaman **Pengaturan** (`/pengaturan`) | Setting `kop_surat_path`, `waka_signature_path`, `kepsek_signature_path`; seeder `firstOrCreate` agar unggahan admin tidak tertimpa |
 | Login | **Email atau username** — kolom `users.username` (unik, nullable) ditambahkan | Field form tetap bernama `email` (validasi string); akun demo/factory/admin selalu punya username |
 | Organisasi ekskul oleh Waka | Waka dapat **menambah ekskul baru + menugaskan pembina dari user existing** (role `pembina_ekskul`); Waka tidak boleh mengubah OSIS; pembuatan akun user tetap admin | Halaman Organisasi (`/organizations`), admin boleh semua tipe organisasi |
+| Penomoran & PDF (Fase 3) | Nomor dibuat saat **ACC final** mengikuti format pengaturan, urut padding minimal 3 digit, bulan/tahun dari `approved_at`; unduh PDF untuk **pembuat, Waka, dan Kepala Sekolah yang memberi ACC final** | `LetterNumberService` (transaksi + row lock) & `LetterPdfService` (DomPDF); tombol Cetak PDF oleh Waka menandai `dicetak` |
 | Versi Laravel | **Laravel 12** (bukan 11 seperti brief §2) | Laravel 11.x terakhir terblokir advisory keamanan Composer `PKSA-7567-ypy7-f3yn` dan sudah EOL; Laravel 12 adalah versi yang didukung. API Breeze/Blade yang dipakai tidak berubah |
 | Registrasi akun | Registrasi publik **dinonaktifkan** (`/register` → 404) | SIPS sistem internal: akun dibuat admin sekolah (menu admin pada Fase 5). Pengguna nonaktif ditolak saat login dan oleh Policy |
 
@@ -30,8 +32,8 @@ dengan keputusan di bawah ada di [`agent.md`](agent.md).
 |---|---|---|
 | 1 — Fondasi | Laravel + Breeze + Tailwind, migration + model + seeder, role & Policy, layout dashboard per role | ✅ Selesai |
 | 2 — Surat & alur inti (mode form) | CRUD surat, `LetterWorkflowService` (termasuk cabang kondisional Kepala Sekolah via `requires_principal`), review pembina OSIS / Waka / Kepala Sekolah, riwayat persetujuan, notifikasi in-app, pratinjau template | ✅ Selesai |
-| 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ⏳ Menunggu konfirmasi |
-| 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ⏳ |
+| 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ✅ Selesai |
+| 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ⏳ Menunggu konfirmasi |
 | 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter | ⏳ |
 | 6 — Hardening | Test lanjutan, rate limit login, backup DB, panduan deploy, dokumentasi pengguna | ⏳ |
 
@@ -39,7 +41,7 @@ Pertanyaan terbuka yang tersisa bersifat operasional, bukan penghalang coding:
 file kop/tanda tangan asli diunggah admin lewat halaman Pengaturan, dan format
 nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
 
-## Yang sudah ada (Fase 1 + Fase 2)
+## Yang sudah ada (Fase 1 + Fase 2 + Fase 3)
 
 - **Stack**: Laravel 12, PHP 8.3, Laravel Breeze (Blade) + Tailwind CSS +
   Alpine.js, MySQL 8 (Laragon), PHPUnit.
@@ -81,6 +83,12 @@ nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
   existing (`pembina_ekskul` untuk ekskul, `pembina_osis` untuk OSIS).
   Pembina yang ditugaskan langsung bisa membuat surat untuk organisasi itu.
   Tidak ada hapus permanen — gunakan `is_active`.
+- **Penomoran & cetak PDF (Fase 3)**: ACC final menerbitkan nomor surat
+  resmi (format dari pengaturan, urut per tahun+jenis tanpa duplikat).
+  Surat `disetujui`/`dicetak` dapat diunduh PDF-nya (A4, kop & tanda tangan
+  dari pengaturan) oleh pembuat, Waka, dan Kepala Sekolah pemberi ACC
+  final. Tombol **Cetak PDF** untuk Waka mengunduh PDF sekaligus menandai
+  status `dicetak` beserta log `print` di riwayat.
 - **Halaman Pengaturan** (`/pengaturan`, role admin & waka): identitas
   sekolah, format nomor, nama/NIP Waka & Kepala Sekolah, dan unggah kop
   surat / tanda tangan Waka / tanda tangan Kepala Sekolah (placeholder
@@ -151,6 +159,11 @@ Mencakup test Breeze bawaan (auth/profil) plus:
   pembina existing (pembina langsung bisa buat surat), Waka tidak bisa
   membuat/mengubah OSIS, admin bisa semua tipe, OSIS/pembina terlarang,
   kode unik, calon pembina harus user dengan role yang benar.
+- `tests/Feature/LetterNumberTest.php` — format default & kustom dari
+  pengaturan, urut per (tahun, jenis), Romawi, padding >999, keunikan nomor.
+- `tests/Feature/PdfPrintingTest.php` — unduh PDF hanya surat final oleh
+  pembuat/Waka/Kepsek ACC-final, cetak menandai `dicetak` + log, cetak
+  kedua ditolak, surat upload tidak dirender PDF.
 - `tests/Feature/SettingsTest.php` — halaman Pengaturan hanya admin/waka,
   ubah teks, unggah kop/tanda tangan (dan penolakan non-gambar), default
   placeholder.

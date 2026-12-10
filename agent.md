@@ -13,7 +13,10 @@
 > (5) **Waka dapat menambah organisasi ekskul baru dan menugaskan pembina dari
 > user yang sudah ada** (role `pembina_ekskul`); Waka tidak boleh mengubah
 > organisasi OSIS, dan pembuatan akun user baru tetap wewenang admin.
-> Status implementasi: Fase 1 & Fase 2 selesai; Fase 3 menunggu konfirmasi (lihat §11).
+> (6) Fase 3 selesai dengan default: unduh PDF untuk pembuat + Waka +
+> Kepala Sekolah yang memberi ACC final; urut padding minimal 3 digit;
+> bulan/tahun nomor dari tanggal ACC final.
+> Status implementasi: Fase 1, 2 & 3 selesai; Fase 4 menunggu konfirmasi (lihat §11).
 
 ## 1. Ringkasan Proyek
 
@@ -28,7 +31,7 @@ Tujuan utama: menggantikan proses surat kertas/chat yang tercecer dengan alur ya
 - **Role & permission**: kolom `role` pada `users` + Policy/Gate (sederhana). Spatie Permission tidak wajib.
 - **Frontend**: Blade + Tailwind CSS + Alpine.js (opsional Livewire untuk tabel/filter)
 - **Database**: MySQL 8 / MariaDB
-- **PDF**: `barryvdh/laravel-dompdf` untuk generate surat dari template (Fase 3)
+- **PDF**: `barryvdh/laravel-dompdf` untuk generate surat dari template
 - **Penyimpanan file**: disk `local`/`public` Laravel (upload PDF/DOCX, lampiran, tanda tangan, kop surat)
 - **Testing**: Pest atau PHPUnit (minimal feature test untuk alur status dan otorisasi)
 
@@ -67,7 +70,7 @@ OSIS buat surat (draft)
         ├─ ACC                        status: disetujui
         ├─ minta revisi               status: revisi
         └─ tolak                      status: ditolak
-   → Waka cetak surat                 status: dicetak  (opsional, penanda sudah dicetak — Fase 3)
+   → Waka cetak surat                 status: dicetak  (penanda sudah dicetak; PDF diunduh)
 ```
 
 ### 4.2 Jalur Ekskul
@@ -79,7 +82,7 @@ Pembina Ekskul buat surat (draft)
         │                                   selain itu status: disetujui
         ├─ minta revisi / tolak       status: revisi / ditolak
         └─ (bila diteruskan) Kepala Sekolah review → ACC final / revisi / tolak
-   → cetak (Fase 3)
+   → Waka cetak PDF → status: dicetak
 ```
 
 ### 4.3 Status surat (enum `letters.status`)
@@ -92,7 +95,8 @@ Pembina Ekskul buat surat (draft)
 - Surat yang sudah `disetujui`/`dicetak` tidak bisa diedit. Jika perlu perubahan, buat surat baru atau (opsional) Waka membuka kembali ke `revisi` dengan alasan.
 - Saat `revisi` lalu diajukan ulang, jalur kembali ke awal sesuai asal surat (OSIS → pembina OSIS lagi; ekskul → Waka). Simpan riwayatnya, jangan hapus.
 - **Langkah Kepala Sekolah bersifat kondisional per jenis surat**: ditentukan kolom `letter_types.requires_principal` (default `false`). Bila `false`, ACC Waka adalah final. Bila `true`, ACC Waka berstatus `diajukan_ke_kepsek` (aksi tercatat `forward`) dan hanya ACC Kepala Sekolah yang menjadikan surat `disetujui`.
-- Nomor surat resmi dibuat **saat ACC final** (oleh Waka, atau Kepala Sekolah bila `requires_principal`), bukan saat pengajuan (lihat bagian 6).
+- Nomor surat resmi dibuat **saat ACC final** (oleh Waka, atau Kepala Sekolah bila `requires_principal`), bukan saat pengajuan (lihat bagian 6). ACC Waka pada jenis `requires_principal` belum membuat nomor.
+- PDF surat final boleh diunduh pembuat, Waka, dan Kepala Sekolah yang memberi ACC final (`approved_by`). Tombol **Cetak PDF** (Waka, status `disetujui`) mengunduh PDF sekaligus mencatat status `dicetak` + log `print` lewat `LetterWorkflowService`; pengunduhan ulang setelah `dicetak` tetap boleh bagi yang berhak.
 
 ## 5. Cara Membuat Surat (dua mode)
 
@@ -101,7 +105,7 @@ Kolom `letters.mode` bernilai `form` atau `upload`.
 ### Mode A — Form + template otomatis (`form`) — *terimplementasi Fase 2*
 - Pengaju mengisi form: jenis surat, judul/nama kegiatan, tanggal & waktu, tempat, deskripsi/tujuan, peserta/jumlah, anggaran (opsional), penanggung jawab, lampiran (opsional — upload lampiran pada Fase 4).
 - Sistem merender surat dari **template Blade** sesuai `letter_types` lalu menampilkan **pratinjau** sebelum diajukan. Template dasar untuk 4 jenis surat awal sudah dibuat (`resources/views/letters/templates/`); kop & blok tanda tangan dibaca dari `settings`.
-- Setelah ACC final, Waka dapat mengunduh/mencetak PDF yang sudah berisi nomor surat, tanggal, dan tanda tangan (Fase 3).
+- Setelah ACC final, Waka dapat mengunduh/mencetak PDF yang sudah berisi nomor surat, tanggal, kop surat, dan tanda tangan Waka/Kepala Sekolah (`LetterPdfService`, DomPDF).
 - Data isian disimpan terstruktur di `letters.content` (JSON) agar template bisa dirender ulang.
 
 ### Mode B — Upload file (`upload`) — *Fase 4*
@@ -117,11 +121,11 @@ Kolom `letters.mode` bernilai `form` atau `upload`.
 
 Template dan flag `requires_principal` bisa diubah admin belakangan (CRUD jenis surat pada Fase 5).
 
-## 6. Penomoran Surat — *Fase 3*
+## 6. Penomoran Surat
 
 - Format default: `{urut}/{kode_jenis}/{kode_org}/{bulan_romawi}/{tahun}`, contoh `012/IZN/OSIS/XII/2026`.
-- Nomor urut dihitung per (tahun, jenis surat) di tabel `letter_number_sequences`, diambil dalam **DB transaction dengan row lock** agar tidak ada nomor ganda.
-- Format bisa diubah lewat `settings`. Nomor dibuat saat **ACC final**.
+- Nomor urut dihitung per (tahun, jenis surat) di tabel `letter_number_sequences`, diambil dalam **DB transaction dengan row lock** agar tidak ada nomor ganda (`LetterNumberService`).
+- Format bisa diubah lewat `settings`. Nomor dibuat saat **ACC final**, di dalam transaksi approval yang sama. Urut memakai padding minimal 3 digit (nilai >999 ditulis apa adanya); bulan/tahun berasal dari tanggal ACC final (`approved_at`).
 
 ## 7. Struktur Database
 
@@ -183,7 +187,7 @@ Template dan flag `requires_principal` bisa diubah admin belakangan (CRUD jenis 
 | location | string nullable | |
 | status | enum (lihat 4.3) | index |
 | current_step | enum(`pembina`,`waka`,`kepsek`) nullable | siapa yang sedang memegang |
-| letter_number | string nullable unique | diisi saat ACC final (Fase 3) |
+| letter_number | string nullable unique | diisi saat ACC final |
 | approved_at | datetime nullable | terisi saat ACC final |
 | approved_by | FK users nullable | Waka, atau Kepala Sekolah bila `requires_principal` |
 | printed_at | datetime nullable | |
@@ -246,7 +250,7 @@ Pakai tabel notifikasi bawaan Laravel. Notifikasi in-app (`App\Notifications\Let
 **Waka Kesiswaan**
 - Antrean surat `diajukan_ke_waka` (filter: status, pencarian judul)
 - Detail → ACC (final, atau teruskan ke Kepala Sekolah bila `requires_principal`) / revisi / tolak
-- Cetak/unduh PDF surat disetujui, tandai `dicetak` *(Fase 3)*
+- Cetak/unduh PDF surat disetujui, tandai `dicetak`
 - Arsip semua surat dengan pencarian dan filter *(pencarian dasar sudah ada; arsip lengkap Fase 5)*
 - Halaman Pengaturan: unggah kop/tanda tangan, ubah nama/NIP/format nomor
 - Halaman Organisasi: tambah/ubah **ekskul**, tugaskan pembina dari user existing role `pembina_ekskul` (ditarik dari Fase 5 atas keputusan pemilik proyek)
@@ -266,7 +270,7 @@ app/
   Enums/            LetterStatus, LetterMode, UserRole, ApprovalAction, LetterStep, OrganizationType, OrganizationPosition
   Models/           User, Organization, Letter, LetterType, LetterApproval, LetterAttachment, LetterNumberSequence, Setting
   Policies/         LetterPolicy, SettingPolicy
-  Services/         LetterWorkflowService (selesai), LetterNumberService (Fase 3), LetterPdfService (Fase 3)
+  Services/         LetterWorkflowService, LetterNumberService, LetterPdfService (semua selesai)
   Notifications/    LetterWorkflowNotification
   Http/Controllers/ LetterController, ApprovalController, NotificationController, DashboardController, Admin\SettingController, ...
   Http/Requests/    LetterFormRequest, StoreLetterRequest, UpdateLetterRequest, TransitionRequest, Admin\UpdateSettingsRequest
@@ -277,7 +281,7 @@ resources/views/
   settings/          edit (Pengaturan)
   placeholders/      kop-surat.png, tanda-tangan.png (sumber gambar placeholder)
 database/seeders/   RoleUserSeeder, OrganizationSeeder, LetterTypeSeeder, SettingSeeder
-tests/Feature/      WorkflowTest, AuthorizationTest, DashboardTest, SettingsTest, SeederTest
+tests/Feature/      WorkflowTest, LetterNumberTest, PdfPrintingTest, AuthorizationTest, DashboardTest, SettingsTest, OrganizationsTest, SeederTest
 ```
 
 ## 10. Aturan untuk Agent
@@ -300,7 +304,7 @@ tests/Feature/      WorkflowTest, AuthorizationTest, DashboardTest, SettingsTest
 
 **Fase 2 — Surat & alur inti (mode form)**: CRUD surat, `LetterWorkflowService` (termasuk cabang kondisional Kepala Sekolah via `requires_principal`), review pembina OSIS, review Waka, review Kepala Sekolah, riwayat persetujuan, notifikasi in-app, pratinjau template. ✅ Selesai.
 
-**Fase 3 — Penomoran & cetak**: `LetterNumberService`, template surat + kop final dari `settings`, generate PDF dengan tanda tangan Waka/Kepala Sekolah, tombol cetak/tandai dicetak.
+**Fase 3 — Penomoran & cetak**: `LetterNumberService`, template surat + kop final dari `settings`, generate PDF dengan tanda tangan Waka/Kepala Sekolah, tombol cetak/tandai dicetak. ✅ Selesai.
 
 **Fase 4 — Mode upload**: upload + validasi, unduh ber-otorisasi, lampiran tambahan.
 

@@ -35,6 +35,15 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <a href="{{ route('letters.preview', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Pratinjau</a>
+                        @can('downloadPdf', $letter)
+                            <a href="{{ route('letters.pdf', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh PDF</a>
+                        @endcan
+                        @can('print', $letter)
+                            <form method="POST" action="{{ route('letters.print', $letter) }}" onsubmit="return confirm('Cetak surat ini? PDF akan diunduh dan status dicatat sebagai dicetak.');">
+                                @csrf
+                                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Cetak PDF</button>
+                            </form>
+                        @endcan
                         @can('update', $letter)
                             <a href="{{ route('letters.edit', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Ubah</a>
                         @endcan
@@ -50,7 +59,7 @@
 
                 <dl class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
                     <div><dt class="font-medium text-gray-500">Pembuat</dt><dd class="mt-1 text-gray-900">{{ $letter->creator?->name }}</dd></div>
-                    <div><dt class="font-medium text-gray-500">Nomor Surat</dt><dd class="mt-1 text-gray-900">{{ $letter->letter_number ?? '(diterbitkan saat ACC final — Fase 3)' }}</dd></div>
+                    <div><dt class="font-medium text-gray-500">Nomor Surat</dt><dd class="mt-1 text-gray-900">{{ $letter->letter_number ?? '(belum diterbitkan)' }}</dd></div>
                     <div>
                         <dt class="font-medium text-gray-500">Tanggal Kegiatan</dt>
                         <dd class="mt-1 text-gray-900">
@@ -67,6 +76,7 @@
                         <dt class="font-medium text-gray-500">Disetujui oleh</dt>
                         <dd class="mt-1 text-gray-900">{{ $letter->approver?->name ?? '-' }}@if($letter->approved_at) ({{ $letter->approved_at->format('d-m-Y H:i') }})@endif</dd>
                     </div>
+                    <div><dt class="font-medium text-gray-500">Dicetak pada</dt><dd class="mt-1 text-gray-900">{{ $letter->printed_at?->format('d-m-Y H:i') ?? '-' }}</dd></div>
                 </dl>
 
                 @php

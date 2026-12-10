@@ -155,31 +155,30 @@ class LetterController extends Controller
         $validated = $request->validated();
         $mode = LetterMode::from($validated['mode']);
 
-        $letter = DB::transaction(function () use ($request, $validated, $mode) {
-            $letter = Letter::query()->create([
-                'organization_id' => $validated['organization_id'],
-                'letter_type_id' => $validated['letter_type_id'],
-                'created_by' => $request->user()->id,
-                'mode' => $mode,
-                'title' => $validated['title'],
-                'content' => $request->letterContent(),
-                'activity_date_start' => $validated['activity_date_start'] ?? null,
-                'activity_date_end' => $validated['activity_date_end'] ?? null,
-                'location' => $validated['location'] ?? null,
-                'status' => LetterStatus::Draft,
-                'current_step' => null,
+        // Upload file dilakukan di luar transaksi DB: HTTP ke Blob di
+        // dalam transaksi bisa membuat koneksi pooled Neon timeout dan
+        // transaksi abort (25P02 di production).
+        $letter = Letter::query()->create([
+            'organization_id' => $validated['organization_id'],
+            'letter_type_id' => $validated['letter_type_id'],
+            'created_by' => $request->user()->id,
+            'mode' => $mode,
+            'title' => $validated['title'],
+            'content' => $request->letterContent(),
+            'activity_date_start' => $validated['activity_date_start'] ?? null,
+            'activity_date_end' => $validated['activity_date_end'] ?? null,
+            'location' => $validated['location'] ?? null,
+            'status' => LetterStatus::Draft,
+            'current_step' => null,
+        ]);
+
+        if ($mode === LetterMode::Upload && $request->hasFile('file')) {
+            $letter->update([
+                'file_path' => $this->storePrivateFile($request->file('file'), $letter, 'surat'),
             ]);
+        }
 
-            if ($mode === LetterMode::Upload && $request->hasFile('file')) {
-                $letter->update([
-                    'file_path' => $this->storePrivateFile($request->file('file'), $letter, 'surat'),
-                ]);
-            }
-
-            $this->storeAttachments($request, $letter);
-
-            return $letter;
-        });
+        $this->storeAttachments($request, $letter);
 
         if ($request->input('intent') === 'submit') {
             return $this->submitAfterSave($workflow, $request->user(), $letter, 'Surat berhasil diajukan.');
@@ -221,31 +220,38 @@ class LetterController extends Controller
         $validated = $request->validated();
         $mode = LetterMode::from($validated['mode']);
 
-        DB::transaction(function () use ($request, $validated, $mode, $letter) {
+        // Upload file baru dilakukan sebelum transaksi DB; file lama
+        // dihapus setelah transaksi commit (hindari HTTP di dalam tx).
+        $oldFilePath = $letter->file_path;
+        $newFilePath = null;
+
+        if ($mode === LetterMode::Upload && $request->hasFile('file')) {
+            $newFilePath = $this->storePrivateFile($request->file('file'), $letter, 'surat');
+        }
+
+        $content = $request->letterContent();
+
+        DB::transaction(function () use ($validated, $mode, $letter, $newFilePath, $content) {
             $letter->update([
                 'organization_id' => $validated['organization_id'],
                 'letter_type_id' => $validated['letter_type_id'],
                 'mode' => $mode,
                 'title' => $validated['title'],
-                'content' => $request->letterContent(),
+                'content' => $content,
                 'activity_date_start' => $validated['activity_date_start'] ?? null,
                 'activity_date_end' => $validated['activity_date_end'] ?? null,
                 'location' => $validated['location'] ?? null,
+                'file_path' => $mode === LetterMode::Upload
+                    ? ($newFilePath ?? $letter->file_path)
+                    : null,
             ]);
-
-            if ($mode === LetterMode::Upload && $request->hasFile('file')) {
-                $this->deletePrivateFile($letter->file_path);
-                $letter->update([
-                    'file_path' => $this->storePrivateFile($request->file('file'), $letter, 'surat'),
-                ]);
-            } elseif ($mode === LetterMode::Form && $letter->file_path) {
-                // Beralih dari upload ke form: file utama lama dihapus.
-                $this->deletePrivateFile($letter->file_path);
-                $letter->update(['file_path' => null]);
-            }
-
-            $this->storeAttachments($request, $letter);
         });
+
+        if ($oldFilePath && ($newFilePath !== null || $mode === LetterMode::Form)) {
+            $this->deletePrivateFile($oldFilePath);
+        }
+
+        $this->storeAttachments($request, $letter);
 
         if ($request->input('intent') === 'submit') {
             return $this->submitAfterSave($workflow, $request->user(), $letter, 'Surat berhasil diajukan ulang.');

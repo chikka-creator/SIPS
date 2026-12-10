@@ -20,7 +20,7 @@
 > (`letters/{id}/surat-{acak}`), lampsiran sebagai `lampiran-{acak}`;
 > unduhan file asli/lampiran lewat route ber-otorisasi (`downloadFile` =
 > hak melihat surat). Maks 5 MB per file, maks 5 lampiran.
-> Status implementasi: Fase 1–4 selesai; Fase 5 menunggu konfirmasi (lihat §11).
+> Status implementasi: Fase 1–5 selesai; Fase 6 menunggu konfirmasi (lihat §11).
 
 ## 1. Ringkasan Proyek
 
@@ -265,8 +265,11 @@ Pakai tabel notifikasi bawaan Laravel. Notifikasi in-app (`App\Notifications\Let
 - Detail → ACC final / revisi / tolak (dengan catatan)
 
 **Admin**
-- CRUD user, organisasi, penugasan pembina, jenis surat *(Fase 5; halaman organisasi untuk admin/Waka sudah tersedia — tanpa hapus permanen, nonaktifkan lewat `is_active`)*
-- Pengaturan sekolah, kop surat, tanda tangan Waka & Kepala Sekolah, format nomor — halaman Pengaturan sudah tersedia; melengkapi CRUD adalah Fase 5
+- CRUD user (admin saja: nama/email/username unik, kata sandi, role, NIP/telepon, aktif/nonaktif, penugasan organisasi+posisi; admin tidak dapat menonaktifkan/menurunkan dirinya sendiri)
+- CRUD organisasi & penugasan pembina (admin/Waka — lihat §8 Waka)
+- CRUD jenis surat (admin saja: kode unik, template, skema form JSON, flag `requires_principal`, aktif/nonaktif — tanpa hapus permanen)
+- Pengaturan sekolah, kop surat, tanda tangan Waka & Kepala Sekolah, format nomor (halaman Pengaturan)
+- Arsip: daftar surat dengan filter status/organisasi/jenis/tanggal dibuat/pencarian judul (tetap dibatasi hak melihat) dan **ekspor CSV** sesuai filter
 
 ## 9. Struktur Kode yang Diharapkan
 
@@ -277,7 +280,7 @@ app/
   Policies/         LetterPolicy, SettingPolicy
   Services/         LetterWorkflowService, LetterNumberService, LetterPdfService (semua selesai)
   Notifications/    LetterWorkflowNotification
-  Http/Controllers/ LetterController, ApprovalController, NotificationController, DashboardController, Admin\SettingController, ...
+  Http/Controllers/ LetterController, ApprovalController, NotificationController, DashboardController, Admin\SettingController, Admin\OrganizationController, Admin\UserController, Admin\LetterTypeController
   Http/Requests/    LetterFormRequest, StoreLetterRequest, UpdateLetterRequest, TransitionRequest, Admin\UpdateSettingsRequest
 resources/views/
   letters/templates/ (template Blade per jenis surat + partials kop/isi/tanda-tangan; dipakai pratinjau dan DomPDF Fase 3)
@@ -313,7 +316,7 @@ tests/Feature/      WorkflowTest, LetterNumberTest, PdfPrintingTest, Authorizati
 
 **Fase 4 — Mode upload**: upload + validasi, unduh ber-otorisasi, lampiran tambahan. ✅ Selesai.
 
-**Fase 5 — Admin & pelengkap**: CRUD user/jenis surat (termasuk flag `requires_principal`), pengaturan lanjutan, arsip + pencarian/filter, ekspor daftar surat (opsional). *(Sebagian ditarik lebih awal: halaman Organisasi untuk admin/Waka dengan penugasan pembina existing sudah selesai.)*
+**Fase 5 — Admin & pelengkap**: CRUD user/jenis surat (termasuk flag `requires_principal`), pengaturan, arsip + pencarian/filter, ekspor daftar surat (CSV). ✅ Selesai. *(Halaman Organisasi untuk admin/Waka dengan penugasan pembina existing dikerjakan lebih awal.)*
 
 **Fase 6 — Hardening**: test, rate limit login, backup DB, panduan deploy (VPS/hosting Laravel), dokumentasi pengguna singkat.
 

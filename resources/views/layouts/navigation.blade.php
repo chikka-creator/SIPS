@@ -23,6 +23,16 @@
                             Organisasi
                         </x-nav-link>
                     @endif
+                    @if(Auth::user()->can('viewAny', \App\Models\User::class))
+                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                            Pengguna
+                        </x-nav-link>
+                    @endif
+                    @if(Auth::user()->can('viewAny', \App\Models\LetterType::class))
+                        <x-nav-link :href="route('letter-types.index')" :active="request()->routeIs('letter-types.*')">
+                            Jenis Surat
+                        </x-nav-link>
+                    @endif
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                         Notifikasi
                         @if(Auth::user()->unreadNotifications()->count() > 0)
@@ -99,6 +109,16 @@
             @if(Auth::user()->can('viewAny', \App\Models\Organization::class))
                 <x-responsive-nav-link :href="route('organizations.index')" :active="request()->routeIs('organizations.*')">
                     Organisasi
+                </x-responsive-nav-link>
+            @endif
+            @if(Auth::user()->can('viewAny', \App\Models\User::class))
+                <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                    Pengguna
+                </x-responsive-nav-link>
+            @endif
+            @if(Auth::user()->can('viewAny', \App\Models\LetterType::class))
+                <x-responsive-nav-link :href="route('letter-types.index')" :active="request()->routeIs('letter-types.*')">
+                    Jenis Surat
                 </x-responsive-nav-link>
             @endif
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">

@@ -5,8 +5,8 @@ oleh OSIS dan ekstrakurikuler. Pengaju mengirim surat lewat website, surat
 melewati jalur persetujuan sesuai asalnya, dan Waka Kesiswaan memberi ACC
 final lalu mencetak surat yang disetujui.
 
-**Status: Fase 1–4 selesai** (termasuk mode upload & lampiran pada Fase 4).
-Fase berikutnya (admin & pelengkap) menunggu konfirmasi pemilik proyek —
+**Status: Fase 1–5 selesai** (terakhir: CRUD user & jenis surat, arsip, ekspor CSV).
+Fase berikutnya (hardening & deploy) menunggu konfirmasi pemilik proyek —
 lihat bagian [Status & Fase](#status--fase).
 Brief lengkap yang sudah konsisten dengan keputusan di bawah ada di
 [`agent.md`](agent.md).
@@ -34,8 +34,8 @@ Brief lengkap yang sudah konsisten dengan keputusan di bawah ada di
 | 2 — Surat & alur inti (mode form) | CRUD surat, `LetterWorkflowService` (termasuk cabang kondisional Kepala Sekolah via `requires_principal`), review pembina OSIS / Waka / Kepala Sekolah, riwayat persetujuan, notifikasi in-app, pratinjau template | ✅ Selesai |
 | 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ✅ Selesai |
 | 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ✅ Selesai |
-| 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter | ⏳ Menunggu konfirmasi (organisasi & pengaturan sudah maju) |
-| 6 — Hardening | Test lanjutan, rate limit login, backup DB, panduan deploy, dokumentasi pengguna | ⏳ |
+| 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter, ekspor CSV | ✅ Selesai |
+| 6 — Hardening | Test lanjutan, rate limit login, backup DB, panduan deploy, dokumentasi pengguna | ⏳ Menunggu konfirmasi |
 
 Pertanyaan terbuka yang tersisa bersifat operasional, bukan penghalang coding:
 file kop/tanda tangan asli diunggah admin lewat halaman Pengaturan, dan format
@@ -95,6 +95,14 @@ nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
   ber-otorisasi (hak melihat surat). Lampiran tambahan (maks 5 file)
   tersedia untuk kedua mode dan dapat dihapus saat surat masih bisa
   diedit. Cetak surat upload oleh Waka mengunduh file asli.
+- **Kelola pengguna & jenis surat (Fase 5, admin saja)**: CRUD akun
+  (email/username unik, role, NIP/telepon, aktif/nonaktif, penugasan
+  organisasi + posisi; admin tidak bisa menonaktifkan/menurunkan dirinya
+  sendiri) dan CRUD jenis surat (kode unik, template, skema JSON, flag
+  `requires_principal`, aktif/nonaktif).
+- **Arsip & ekspor CSV**: daftar surat dapat difilter status, organisasi,
+  jenis, rentang tanggal dibuat, dan pencarian judul — selalu dalam batas
+  hak melihat pengguna. Tombol **Ekspor CSV** mengunduh hasil filter yang sama.
 - **Halaman Pengaturan** (`/pengaturan`, role admin & waka): identitas
   sekolah, format nomor, nama/NIP Waka & Kepala Sekolah, dan unggah kop
   surat / tanda tangan Waka / tanda tangan Kepala Sekolah (placeholder
@@ -173,6 +181,12 @@ Mencakup test Breeze bawaan (auth/profil) plus:
 - `tests/Feature/UploadLetterTest.php` — buat surat upload (PDF/DOCX),
   penolakan ekstensi & >5 MB, unduh file/lampiran ber-otorisasi, lampiran
   tambah/hapus, ganti file saat edit, alur penuh upload sampai dicetak.
+- `tests/Feature/AdminUsersTest.php` — CRUD user khusus admin, penugasan
+  organisasi/posisi, login akun baru, kunci akun-sendiri, keunikan email/username.
+- `tests/Feature/AdminLetterTypesTest.php` — CRUD jenis surat khusus admin,
+  flag `requires_principal`, skema JSON valid, kode unik huruf besar.
+- `tests/Feature/LetterArchiveTest.php` — filter arsip gabungan, filter
+  tidak memperluas visibilitas, ekspor CSV sesuai filter & hak akses.
 - `tests/Feature/SettingsTest.php` — halaman Pengaturan hanya admin/waka,
   ubah teks, unggah kop/tanda tangan (dan penolakan non-gambar), default
   placeholder.

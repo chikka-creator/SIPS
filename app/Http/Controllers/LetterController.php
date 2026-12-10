@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\LetterMode;
 use App\Enums\LetterStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\StoreLetterRequest;
 use App\Http\Requests\UpdateLetterRequest;
 use App\Models\Letter;
@@ -14,6 +15,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Policies\LetterPolicy;
 use App\Services\LetterPdfService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LetterController extends Controller
 {
@@ -30,13 +33,7 @@ class LetterController extends Controller
     {
         $this->authorize('viewAny', Letter::class);
 
-        $status = LetterStatus::tryFrom((string) $request->query('status', ''));
-
-        $letters = Letter::query()
-            ->visibleTo($request->user())
-            ->with(['organization', 'letterType', 'creator'])
-            ->when($status, fn ($query) => $query->where('status', $status->value))
-            ->when($request->filled('q'), fn ($query) => $query->where('title', 'like', '%'.$request->query('q').'%'))
+        $letters = $this->filteredLetters($request)
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -44,8 +41,92 @@ class LetterController extends Controller
         return view('letters.index', [
             'letters' => $letters,
             'statuses' => LetterStatus::cases(),
-            'selectedStatus' => $status?->value,
+            'selectedStatus' => LetterStatus::tryFrom((string) $request->query('status', ''))?->value,
+            'organizations' => $this->filterOrganizations($request->user()),
+            'letterTypes' => LetterType::query()->orderBy('name')->get(),
         ]);
+    }
+
+    /**
+     * Ekspor daftar surat (CSV) sesuai filter & hak melihat pengguna.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('viewAny', Letter::class);
+
+        $letters = $this->filteredLetters($request)->latest()->get();
+
+        return response()->streamDownload(function () use ($letters) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF"); // BOM agar rapi dibuka di Excel
+
+            fputcsv($handle, [
+                'Nomor Surat', 'Judul', 'Organisasi', 'Jenis Surat', 'Mode', 'Status',
+                'Pembuat', 'Tanggal Kegiatan Mulai', 'Tanggal Kegiatan Selesai',
+                'Diajukan Pada', 'Disetujui Oleh', 'Tanggal ACC', 'Dicetak Pada',
+            ]);
+
+            foreach ($letters as $letter) {
+                fputcsv($handle, [
+                    $letter->letter_number,
+                    $letter->title,
+                    $letter->organization?->name,
+                    $letter->letterType?->name,
+                    $letter->mode->label(),
+                    $letter->status->label(),
+                    $letter->creator?->name,
+                    $letter->activity_date_start?->format('Y-m-d'),
+                    $letter->activity_date_end?->format('Y-m-d'),
+                    $letter->submitted_at?->format('Y-m-d H:i'),
+                    $letter->approver?->name,
+                    $letter->approved_at?->format('Y-m-d H:i'),
+                    $letter->printed_at?->format('Y-m-d H:i'),
+                ]);
+            }
+
+            fclose($handle);
+        }, 'daftar-surat-'.now()->format('Ymd-His').'.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    /**
+     * Query arsip surat: selalu dibatasi hak melihat pengguna (visibleTo),
+     * lalu difilter parameter yang tersedia.
+     *
+     * @return Builder<Letter>
+     */
+    private function filteredLetters(Request $request): Builder
+    {
+        $status = LetterStatus::tryFrom((string) $request->query('status', ''));
+
+        return Letter::query()
+            ->visibleTo($request->user())
+            ->with(['organization', 'letterType', 'creator', 'approver'])
+            ->when($status, fn ($query) => $query->where('status', $status->value))
+            ->when($request->filled('q'), fn ($query) => $query->where('title', 'like', '%'.$request->query('q').'%'))
+            ->when($request->filled('organization_id'), fn ($query) => $query->where('organization_id', $request->query('organization_id')))
+            ->when($request->filled('letter_type_id'), fn ($query) => $query->where('letter_type_id', $request->query('letter_type_id')))
+            ->when($request->filled('date_from'), fn ($query) => $query->whereDate('created_at', '>=', $request->query('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->whereDate('created_at', '<=', $request->query('date_to')));
+    }
+
+    /** @return Collection<int, Organization> */
+    private function filterOrganizations(User $user): Collection
+    {
+        $privileged = $user->hasRole(
+            UserRole::WakaKesiswaan,
+            UserRole::KepalaSekolah,
+            UserRole::Admin,
+        );
+
+        $query = Organization::query()->orderBy('name');
+
+        if (! $privileged) {
+            $query->whereIn('id', $user->organizations()->pluck('organizations.id'));
+        }
+
+        return $query->get();
     }
 
     public function create(): View

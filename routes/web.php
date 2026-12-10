@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\LetterTypeController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterController;
@@ -22,7 +24,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Admin: kelola akun & jenis surat. Organisasi di bawah (admin/Waka).
+    Route::resource('users', UserController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+    Route::resource('letter-types', LetterTypeController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+
     // Surat: status hanya berubah lewat ApprovalController -> LetterWorkflowService.
+    Route::get('/letters/export', [LetterController::class, 'export'])->name('letters.export');
     Route::get('/letters/{letter}/preview', [LetterController::class, 'preview'])->name('letters.preview');
     Route::get('/letters/{letter}/pdf', [LetterController::class, 'downloadPdf'])->name('letters.pdf');
     Route::get('/letters/{letter}/file', [LetterController::class, 'downloadFile'])->name('letters.file.download');

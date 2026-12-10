@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LetterMode;
 use App\Enums\LetterStatus;
 use App\Http\Requests\TransitionRequest;
 use App\Models\Letter;
 use App\Services\LetterPdfService;
 use App\Services\LetterWorkflowService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ApprovalController extends Controller
 {
@@ -48,11 +50,25 @@ class ApprovalController extends Controller
     }
 
     /**
-     * Cetak oleh Waka: tandai dicetak lewat workflow, lalu unduh PDF-nya.
+     * Cetak oleh Waka: tandai dicetak lewat workflow, lalu unduh hasilnya —
+     * PDF untuk mode form, file asli untuk mode upload.
      */
-    public function print(TransitionRequest $request, Letter $letter): Response
+    public function print(TransitionRequest $request, Letter $letter)
     {
         $result = $this->workflow->print($request->user(), $letter);
+
+        if ($result->mode === LetterMode::Upload) {
+            abort_unless(
+                $result->file_path && Storage::disk('local')->exists($result->file_path),
+                404,
+                'File surat tidak ditemukan.'
+            );
+
+            $extension = strtolower(pathinfo($result->file_path, PATHINFO_EXTENSION));
+            $name = (Str::slug($result->title) ?: 'surat').($extension === '' ? '' : ".{$extension}");
+
+            return Storage::disk('local')->download($result->file_path, $name);
+        }
 
         return $this->pdfService->downloadResponse($result);
     }

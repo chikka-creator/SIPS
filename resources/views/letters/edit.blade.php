@@ -6,7 +6,7 @@
     <div class="py-8">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 px-4 sm:px-0">
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <form method="POST" action="{{ route('letters.update', $letter) }}">
+                <form method="POST" action="{{ route('letters.update', $letter) }}" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
                     @include('letters._form')

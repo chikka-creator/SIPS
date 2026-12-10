@@ -59,6 +59,9 @@
                                                 @if($letter->letterType?->requires_principal)
                                                     <span class="ms-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs text-purple-800">+ Kepsek</span>
                                                 @endif
+                                                @if($letter->mode->value === 'upload')
+                                                    <span class="ms-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800">Upload</span>
+                                                @endif
                                             </td>
                                             <td class="py-2 pr-4">
                                                 <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $letter->status->badgeClass() }}">{{ $letter->status->label() }}</span>

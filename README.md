@@ -5,9 +5,9 @@ oleh OSIS dan ekstrakurikuler. Pengaju mengirim surat lewat website, surat
 melewati jalur persetujuan sesuai asalnya, dan Waka Kesiswaan memberi ACC
 final lalu mencetak surat yang disetujui.
 
-**Status: Fase 1, Fase 2 (surat & alur inti mode form), dan Fase 3
-(penomoran & cetak PDF) selesai.** Fase berikutnya (mode upload) menunggu
-konfirmasi pemilik proyek — lihat bagian [Status & Fase](#status--fase).
+**Status: Fase 1–4 selesai** (termasuk mode upload & lampiran pada Fase 4).
+Fase berikutnya (admin & pelengkap) menunggu konfirmasi pemilik proyek —
+lihat bagian [Status & Fase](#status--fase).
 Brief lengkap yang sudah konsisten dengan keputusan di bawah ada di
 [`agent.md`](agent.md).
 
@@ -33,8 +33,8 @@ Brief lengkap yang sudah konsisten dengan keputusan di bawah ada di
 | 1 — Fondasi | Laravel + Breeze + Tailwind, migration + model + seeder, role & Policy, layout dashboard per role | ✅ Selesai |
 | 2 — Surat & alur inti (mode form) | CRUD surat, `LetterWorkflowService` (termasuk cabang kondisional Kepala Sekolah via `requires_principal`), review pembina OSIS / Waka / Kepala Sekolah, riwayat persetujuan, notifikasi in-app, pratinjau template | ✅ Selesai |
 | 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ✅ Selesai |
-| 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ⏳ Menunggu konfirmasi |
-| 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter | ⏳ |
+| 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ✅ Selesai |
+| 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter | ⏳ Menunggu konfirmasi (organisasi & pengaturan sudah maju) |
 | 6 — Hardening | Test lanjutan, rate limit login, backup DB, panduan deploy, dokumentasi pengguna | ⏳ |
 
 Pertanyaan terbuka yang tersisa bersifat operasional, bukan penghalang coding:
@@ -89,6 +89,12 @@ nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
   dari pengaturan) oleh pembuat, Waka, dan Kepala Sekolah pemberi ACC
   final. Tombol **Cetak PDF** untuk Waka mengunduh PDF sekaligus menandai
   status `dicetak` beserta log `print` di riwayat.
+- **Mode upload & lampiran (Fase 4)**: surat dapat diajukan sebagai file
+  jadi PDF/DOC/DOCX (maks 5 MB, ringkasan sebagai deskripsi) tersimpan di
+  disk privat dengan nama acak; unduhan file asli & lampiran lewat route
+  ber-otorisasi (hak melihat surat). Lampiran tambahan (maks 5 file)
+  tersedia untuk kedua mode dan dapat dihapus saat surat masih bisa
+  diedit. Cetak surat upload oleh Waka mengunduh file asli.
 - **Halaman Pengaturan** (`/pengaturan`, role admin & waka): identitas
   sekolah, format nomor, nama/NIP Waka & Kepala Sekolah, dan unggah kop
   surat / tanda tangan Waka / tanda tangan Kepala Sekolah (placeholder
@@ -164,6 +170,9 @@ Mencakup test Breeze bawaan (auth/profil) plus:
 - `tests/Feature/PdfPrintingTest.php` — unduh PDF hanya surat final oleh
   pembuat/Waka/Kepsek ACC-final, cetak menandai `dicetak` + log, cetak
   kedua ditolak, surat upload tidak dirender PDF.
+- `tests/Feature/UploadLetterTest.php` — buat surat upload (PDF/DOCX),
+  penolakan ekstensi & >5 MB, unduh file/lampiran ber-otorisasi, lampiran
+  tambah/hapus, ganti file saat edit, alur penuh upload sampai dicetak.
 - `tests/Feature/SettingsTest.php` — halaman Pengaturan hanya admin/waka,
   ubah teks, unggah kop/tanda tangan (dan penolakan non-gambar), default
   placeholder.

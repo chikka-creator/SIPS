@@ -118,6 +118,17 @@ class LetterPolicy
             && $letter->status === LetterStatus::DiajukanKeKepsek;
     }
 
+    /**
+     * Unduh file asli surat mode upload / lampiran: siapa pun yang
+     * berhak melihat suratnya (pembuat, pembina terkait, peninjau)
+     * boleh mengunduh untuk keperluan peninjauan. User di luar
+     * organisasi tidak berhak melihat surat, jadi tidak bisa mengunduh.
+     */
+    public function downloadFile(User $user, Letter $letter): bool
+    {
+        return $this->view($user, $letter);
+    }
+
     public function print(User $user, Letter $letter): bool
     {
         return $user->hasRole(UserRole::WakaKesiswaan)

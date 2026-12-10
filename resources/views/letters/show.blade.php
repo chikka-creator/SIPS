@@ -34,14 +34,22 @@
                         </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <a href="{{ route('letters.preview', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Pratinjau</a>
-                        @can('downloadPdf', $letter)
-                            <a href="{{ route('letters.pdf', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh PDF</a>
-                        @endcan
+                        @if($letter->mode->value === 'form')
+                            <a href="{{ route('letters.preview', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Pratinjau</a>
+                        @endif
+                        @if($letter->mode->value === 'form')
+                            @can('downloadPdf', $letter)
+                                <a href="{{ route('letters.pdf', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh PDF</a>
+                            @endcan
+                        @else
+                            @can('downloadFile', $letter)
+                                <a href="{{ route('letters.file.download', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh File Asli</a>
+                            @endcan
+                        @endif
                         @can('print', $letter)
                             <form method="POST" action="{{ route('letters.print', $letter) }}" onsubmit="return confirm('Cetak surat ini? PDF akan diunduh dan status dicatat sebagai dicetak.');">
                                 @csrf
-                                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Cetak PDF</button>
+                                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">{{ $letter->mode->value === 'upload' ? 'Cetak / Unduh File Asli' : 'Cetak PDF' }}</button>
                             </form>
                         @endcan
                         @can('update', $letter)
@@ -101,6 +109,46 @@
                     @endif
                     @if(!empty($content['person_in_charge']))
                         <div><h4 class="font-medium text-gray-900">Penanggung Jawab</h4><p class="mt-1 text-gray-700">{{ $content['person_in_charge'] }}</p></div>
+                    @endif
+                </div>
+
+                @if($letter->mode->value === 'upload')
+                    <div class="mt-6 border-t border-gray-100 pt-4 text-sm">
+                        <h4 class="font-medium text-gray-900">File Surat Asli</h4>
+                        <p class="mt-1 text-gray-600">{{ basename($letter->file_path ?? '-') }}</p>
+                        @can('downloadFile', $letter)
+                            <a href="{{ route('letters.file.download', $letter) }}" class="mt-2 inline-block font-medium text-indigo-600 hover:text-indigo-800">Unduh File Asli</a>
+                        @endcan
+                    </div>
+                @endif
+
+                <div class="mt-6 border-t border-gray-100 pt-4 text-sm">
+                    <h4 class="font-medium text-gray-900">Lampiran</h4>
+                    @if($letter->attachments->isEmpty())
+                        <p class="mt-1 text-gray-500">Tidak ada lampiran.</p>
+                    @else
+                        <ul class="mt-2 divide-y divide-gray-100">
+                            @foreach($letter->attachments as $attachment)
+                                <li class="flex flex-wrap items-center justify-between gap-3 py-2">
+                                    <span class="text-gray-700">
+                                        {{ $attachment->original_name }}
+                                        <span class="text-xs text-gray-400">({{ number_format($attachment->size / 1024, 1, ',', '.') }} KB)</span>
+                                    </span>
+                                    <span class="flex items-center gap-3">
+                                        @can('downloadFile', $letter)
+                                            <a href="{{ route('letters.attachments.download', [$letter, $attachment]) }}" class="font-medium text-indigo-600 hover:text-indigo-800">Unduh</a>
+                                        @endcan
+                                        @can('update', $letter)
+                                            <form method="POST" action="{{ route('letters.attachments.destroy', [$letter, $attachment]) }}" onsubmit="return confirm('Hapus lampiran ini?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="font-medium text-red-600 hover:text-red-800">Hapus</button>
+                                            </form>
+                                        @endcan
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
                     @endif
                 </div>
             </div>

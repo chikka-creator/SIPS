@@ -25,6 +25,9 @@ Route::middleware('auth')->group(function () {
     // Surat: status hanya berubah lewat ApprovalController -> LetterWorkflowService.
     Route::get('/letters/{letter}/preview', [LetterController::class, 'preview'])->name('letters.preview');
     Route::get('/letters/{letter}/pdf', [LetterController::class, 'downloadPdf'])->name('letters.pdf');
+    Route::get('/letters/{letter}/file', [LetterController::class, 'downloadFile'])->name('letters.file.download');
+    Route::get('/letters/{letter}/attachments/{attachment}/download', [LetterController::class, 'downloadAttachment'])->name('letters.attachments.download');
+    Route::delete('/letters/{letter}/attachments/{attachment}', [LetterController::class, 'destroyAttachment'])->name('letters.attachments.destroy');
     Route::resource('letters', LetterController::class);
 
     Route::post('/letters/{letter}/submit', [ApprovalController::class, 'submit'])->name('letters.submit');

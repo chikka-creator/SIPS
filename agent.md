@@ -16,7 +16,11 @@
 > (6) Fase 3 selesai dengan default: unduh PDF untuk pembuat + Waka +
 > Kepala Sekolah yang memberi ACC final; urut padding minimal 3 digit;
 > bulan/tahun nomor dari tanggal ACC final.
-> Status implementasi: Fase 1, 2 & 3 selesai; Fase 4 menunggu konfirmasi (lihat §11).
+> (7) Mode upload (Fase 4) tersimpan di disk privat `local`
+> (`letters/{id}/surat-{acak}`), lampsiran sebagai `lampiran-{acak}`;
+> unduhan file asli/lampiran lewat route ber-otorisasi (`downloadFile` =
+> hak melihat surat). Maks 5 MB per file, maks 5 lampiran.
+> Status implementasi: Fase 1–4 selesai; Fase 5 menunggu konfirmasi (lihat §11).
 
 ## 1. Ringkasan Proyek
 
@@ -108,10 +112,11 @@ Kolom `letters.mode` bernilai `form` atau `upload`.
 - Setelah ACC final, Waka dapat mengunduh/mencetak PDF yang sudah berisi nomor surat, tanggal, kop surat, dan tanda tangan Waka/Kepala Sekolah (`LetterPdfService`, DomPDF).
 - Data isian disimpan terstruktur di `letters.content` (JSON) agar template bisa dirender ulang.
 
-### Mode B — Upload file (`upload`) — *Fase 4*
+### Mode B — Upload file (`upload`) — *terimplementasi Fase 4*
 - Pengaju mengunggah surat jadi (PDF, DOC/DOCX; maks 5 MB **[ASUMSI]**) disertai metadata minimal: jenis surat, judul kegiatan, tanggal kegiatan, ringkasan.
-- File disimpan di storage privat, diakses lewat route ber-otorisasi (bukan URL publik langsung).
-- Saat ACC: Waka dapat mengunduh file asli. **[ASUMSI]** Untuk mode upload, nomor surat dan penanda "DISETUJUI" ditampilkan di sistem; penempelan tanda tangan otomatis pada file upload tidak termasuk MVP.
+- File disimpan di storage privat — disk `local`, path `letters/{id}/surat-{random}.{ext}` — dan diakses lewat route ber-otorisasi (`GET /letters/{letter}/file`, policy `downloadFile` = hak melihat surat), bukan URL publik langsung. Nama file asli tidak dipakai sebagai nama tersimpan.
+- Siapa pun yang berhak melihat surat (pembuat, pembina terkait, peninjau, Waka/Kepsek) dapat mengunduh file asli untuk peninjauan; tombol **Cetak** Waka pada surat upload mengunduh file asli sekaligus menandai `dicetak`. Nomor surat tampil di sistem (detail surat) setelah ACC final; penempelan tanda tangan otomatis pada file upload tidak termasuk MVP.
+- **Lampiran tambahan** (semua mode): maks 5 file, PDF/DOC/DOCX maks 5 MB per file, disk `local` sebagai `lampiran-{random}`, terdaftar di `letter_attachments`, dapat diunduh ber-otorisasi dan dihapus pembuat saat surat masih bisa diedit.
 
 ### Jenis surat awal (`letter_types`) — nilai awal seeder **[ASUMSI]**
 1. Surat izin kegiatan — kode `IZN`, `requires_principal = true`
@@ -235,7 +240,7 @@ Pakai tabel notifikasi bawaan Laravel. Notifikasi in-app (`App\Notifications\Let
 
 **OSIS**
 - Dashboard: jumlah surat per status
-- Buat surat (mode form; mode upload Fase 4) → simpan draft → pratinjau → ajukan
+- Buat surat (mode form+pratinjau, atau upload file) → simpan draft → ajukan; lampiran opsional
 - Daftar surat milik OSIS + detail + riwayat persetujuan
 - Edit/ajukan ulang saat status `draft` atau `revisi`
 
@@ -306,7 +311,7 @@ tests/Feature/      WorkflowTest, LetterNumberTest, PdfPrintingTest, Authorizati
 
 **Fase 3 — Penomoran & cetak**: `LetterNumberService`, template surat + kop final dari `settings`, generate PDF dengan tanda tangan Waka/Kepala Sekolah, tombol cetak/tandai dicetak. ✅ Selesai.
 
-**Fase 4 — Mode upload**: upload + validasi, unduh ber-otorisasi, lampiran tambahan.
+**Fase 4 — Mode upload**: upload + validasi, unduh ber-otorisasi, lampiran tambahan. ✅ Selesai.
 
 **Fase 5 — Admin & pelengkap**: CRUD user/jenis surat (termasuk flag `requires_principal`), pengaturan lanjutan, arsip + pencarian/filter, ekspor daftar surat (opsional). *(Sebagian ditarik lebih awal: halaman Organisasi untuk admin/Waka dengan penugasan pembina existing sudah selesai.)*
 

@@ -6,8 +6,8 @@
     <div class="py-8">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 px-4 sm:px-0">
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <p class="text-sm text-gray-600 mb-5">Mode formulir + template. Surat tersimpan sebagai <strong>draft</strong> — periksa pratinjau sebelum mengajukan.</p>
-                <form method="POST" action="{{ route('letters.store') }}">
+                <p class="text-sm text-gray-600 mb-5">Pilih mode formulir + template atau upload file. Surat tersimpan sebagai <strong>draft</strong> — periksa kembali sebelum mengajukan.</p>
+                <form method="POST" action="{{ route('letters.store') }}" enctype="multipart/form-data">
                     @csrf
                     @include('letters._form')
                     <div class="mt-6 flex items-center justify-end gap-3">

@@ -3,6 +3,27 @@
 @endphp
 
 <div class="space-y-5">
+    <div>
+        <span class="text-sm font-medium text-gray-700">Mode Surat</span>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+            <label class="flex items-start gap-3 rounded-md border border-gray-300 px-4 py-3">
+                <input type="radio" name="mode" value="form" @checked(old('mode', $letter->mode?->value ?? 'form') === 'form') class="mt-0.5 border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span>
+                    <span class="block text-sm font-medium text-gray-900">Formulir + Template</span>
+                    <span class="block text-xs text-gray-500">Isi form, sistem membuat surat dari template. Tersedia pratinjau & PDF.</span>
+                </span>
+            </label>
+            <label class="flex items-start gap-3 rounded-md border border-gray-300 px-4 py-3">
+                <input type="radio" name="mode" value="upload" @checked(old('mode', $letter->mode?->value) === 'upload') class="mt-0.5 border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span>
+                    <span class="block text-sm font-medium text-gray-900">Upload File</span>
+                    <span class="block text-xs text-gray-500">Unggah surat jadi (PDF/DOC/DOCX maks 5 MB) beserta ringkasannya.</span>
+                </span>
+            </label>
+        </div>
+        <x-input-error :messages="$errors->get('mode')" class="mt-2" />
+    </div>
+
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <x-input-label for="organization_id" value="Organisasi" />
@@ -83,5 +104,23 @@
             <textarea id="content_students" name="content[students]" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('content.students', $content['students'] ?? '') }}</textarea>
             <x-input-error :messages="$errors->get('content.students')" class="mt-2" />
         </div>
+    </div>
+
+    <div>
+        <x-input-label for="file" value="File Surat (khusus mode Upload)" />
+        @if($letter->file_path)
+            <p class="mt-1 text-xs text-gray-500">File saat ini: <span class="font-medium">{{ basename($letter->file_path) }}</span> — unggah baru untuk mengganti.</p>
+        @endif
+        <input id="file" name="file" type="file" accept=".pdf,.doc,.docx" class="mt-1 block w-full text-sm text-gray-700">
+        <p class="mt-1 text-xs text-gray-500">Wajib untuk mode Upload. Format PDF, DOC, DOCX; maks 5 MB.</p>
+        <x-input-error :messages="$errors->get('file')" class="mt-2" />
+    </div>
+
+    <div>
+        <x-input-label for="attachments" value="Lampiran Tambahan (opsional)" />
+        <input id="attachments" name="attachments[]" type="file" multiple accept=".pdf,.doc,.docx" class="mt-1 block w-full text-sm text-gray-700">
+        <p class="mt-1 text-xs text-gray-500">Boleh lebih dari satu file, masing-masing PDF/DOC/DOCX maks 5 MB.</p>
+        <x-input-error :messages="$errors->get('attachments')" class="mt-2" />
+        <x-input-error :messages="$errors->get('attachments.*')" class="mt-2" />
     </div>
 </div>

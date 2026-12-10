@@ -77,6 +77,7 @@ class OrganizationsTest extends TestCase
 
         $this->actingAs($this->pembinaEkskul)
             ->post(route('letters.store'), [
+                'mode' => 'form',
                 'organization_id' => $organization->id,
                 'letter_type_id' => $letterType->id,
                 'title' => 'Latihan Gabungan Futsal',

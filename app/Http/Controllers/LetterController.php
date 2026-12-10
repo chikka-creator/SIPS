@@ -7,6 +7,7 @@ use App\Enums\LetterStatus;
 use App\Http\Requests\StoreLetterRequest;
 use App\Http\Requests\UpdateLetterRequest;
 use App\Models\Letter;
+use App\Models\LetterAttachment;
 use App\Models\LetterType;
 use App\Models\Organization;
 use App\Models\Setting;
@@ -16,7 +17,11 @@ use App\Services\LetterPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LetterController extends Controller
@@ -57,23 +62,39 @@ class LetterController extends Controller
     public function store(StoreLetterRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $mode = LetterMode::from($validated['mode']);
 
-        $letter = Letter::query()->create([
-            'organization_id' => $validated['organization_id'],
-            'letter_type_id' => $validated['letter_type_id'],
-            'created_by' => $request->user()->id,
-            'mode' => LetterMode::Form,
-            'title' => $validated['title'],
-            'content' => $request->letterContent(),
-            'activity_date_start' => $validated['activity_date_start'] ?? null,
-            'activity_date_end' => $validated['activity_date_end'] ?? null,
-            'location' => $validated['location'] ?? null,
-            'status' => LetterStatus::Draft,
-            'current_step' => null,
-        ]);
+        $letter = DB::transaction(function () use ($request, $validated, $mode) {
+            $letter = Letter::query()->create([
+                'organization_id' => $validated['organization_id'],
+                'letter_type_id' => $validated['letter_type_id'],
+                'created_by' => $request->user()->id,
+                'mode' => $mode,
+                'title' => $validated['title'],
+                'content' => $request->letterContent(),
+                'activity_date_start' => $validated['activity_date_start'] ?? null,
+                'activity_date_end' => $validated['activity_date_end'] ?? null,
+                'location' => $validated['location'] ?? null,
+                'status' => LetterStatus::Draft,
+                'current_step' => null,
+            ]);
 
-        return redirect()->route('letters.show', $letter)
-            ->with('status', 'Surat disimpan sebagai draft. Periksa pratinjau, lalu ajukan bila sudah benar.');
+            if ($mode === LetterMode::Upload && $request->hasFile('file')) {
+                $letter->update([
+                    'file_path' => $this->storePrivateFile($request->file('file'), $letter, 'surat'),
+                ]);
+            }
+
+            $this->storeAttachments($request, $letter);
+
+            return $letter;
+        });
+
+        $message = $mode === LetterMode::Upload
+            ? 'Surat upload disimpan sebagai draft. Periksa detailnya, lalu ajukan bila sudah benar.'
+            : 'Surat disimpan sebagai draft. Periksa pratinjau, lalu ajukan bila sudah benar.';
+
+        return redirect()->route('letters.show', $letter)->with('status', $message);
     }
 
     public function show(Letter $letter): View
@@ -102,16 +123,33 @@ class LetterController extends Controller
     public function update(UpdateLetterRequest $request, Letter $letter): RedirectResponse
     {
         $validated = $request->validated();
+        $mode = LetterMode::from($validated['mode']);
 
-        $letter->update([
-            'organization_id' => $validated['organization_id'],
-            'letter_type_id' => $validated['letter_type_id'],
-            'title' => $validated['title'],
-            'content' => $request->letterContent(),
-            'activity_date_start' => $validated['activity_date_start'] ?? null,
-            'activity_date_end' => $validated['activity_date_end'] ?? null,
-            'location' => $validated['location'] ?? null,
-        ]);
+        DB::transaction(function () use ($request, $validated, $mode, $letter) {
+            $letter->update([
+                'organization_id' => $validated['organization_id'],
+                'letter_type_id' => $validated['letter_type_id'],
+                'mode' => $mode,
+                'title' => $validated['title'],
+                'content' => $request->letterContent(),
+                'activity_date_start' => $validated['activity_date_start'] ?? null,
+                'activity_date_end' => $validated['activity_date_end'] ?? null,
+                'location' => $validated['location'] ?? null,
+            ]);
+
+            if ($mode === LetterMode::Upload && $request->hasFile('file')) {
+                $this->deletePrivateFile($letter->file_path);
+                $letter->update([
+                    'file_path' => $this->storePrivateFile($request->file('file'), $letter, 'surat'),
+                ]);
+            } elseif ($mode === LetterMode::Form && $letter->file_path) {
+                // Beralih dari upload ke form: file utama lama dihapus.
+                $this->deletePrivateFile($letter->file_path);
+                $letter->update(['file_path' => null]);
+            }
+
+            $this->storeAttachments($request, $letter);
+        });
 
         return redirect()->route('letters.show', $letter)
             ->with('status', 'Surat berhasil diperbarui.');
@@ -132,10 +170,53 @@ class LetterController extends Controller
         $this->authorize('downloadPdf', $letter);
 
         if ($letter->mode !== LetterMode::Form) {
-            abort(422, 'PDF hanya dapat dibuat untuk surat mode formulir. Surat mode upload diunduh file aslinya (Fase 4).');
+            abort(422, 'PDF hanya dapat dibuat untuk surat mode formulir. Surat mode upload diunduh file aslinya.');
         }
 
         return $pdfService->downloadResponse($letter);
+    }
+
+    /**
+     * Unduh file asli surat mode upload dari disk privat (ber-otorisasi).
+     */
+    public function downloadFile(Letter $letter)
+    {
+        $this->authorize('downloadFile', $letter);
+
+        abort_unless(
+            $letter->mode === LetterMode::Upload && $letter->file_path && Storage::disk('local')->exists($letter->file_path),
+            404,
+            'File surat tidak ditemukan.'
+        );
+
+        return Storage::disk('local')->download(
+            $letter->file_path,
+            $this->downloadName($letter->title, $letter->file_path)
+        );
+    }
+
+    public function downloadAttachment(Letter $letter, LetterAttachment $attachment)
+    {
+        $this->authorize('downloadFile', $letter);
+        abort_unless($attachment->letter_id === $letter->id, 404);
+
+        $letter->loadMissing('organization');
+        $name = $attachment->original_name ?: $this->downloadName($letter->title, $attachment->file_path);
+        abort_unless(Storage::disk('local')->exists($attachment->file_path), 404, 'Lampiran tidak ditemukan.');
+
+        return Storage::disk('local')->download($attachment->file_path, $name);
+    }
+
+    public function destroyAttachment(Letter $letter, LetterAttachment $attachment): RedirectResponse
+    {
+        $this->authorize('update', $letter);
+        abort_unless($attachment->letter_id === $letter->id, 404);
+
+        $this->deletePrivateFile($attachment->file_path);
+        $attachment->delete();
+
+        return redirect()->route('letters.show', $letter)
+            ->with('status', 'Lampiran berhasil dihapus.');
     }
 
     public function preview(Letter $letter): View
@@ -176,6 +257,56 @@ class LetterController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * Simpan file ke disk privat (local) dengan nama acak:
+     * letters/{id}/{prefix}-{random}.{ext}. SQL/tabel hanya menyimpan path.
+     */
+    private function storePrivateFile(UploadedFile $file, Letter $letter, string $prefix): string
+    {
+        $extension = strtolower($file->extension() ?: 'bin');
+        $directory = "letters/{$letter->id}";
+        $filename = "{$prefix}-".Str::random(40).".{$extension}";
+
+        Storage::disk('local')->putFileAs($directory, $file, $filename);
+
+        return "{$directory}/{$filename}";
+    }
+
+    private function storeAttachments(Request $request, Letter $letter): void
+    {
+        if (! $request->hasFile('attachments')) {
+            return;
+        }
+
+        foreach ((array) $request->file('attachments') as $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            $letter->attachments()->create([
+                'file_path' => $this->storePrivateFile($file, $letter, 'lampiran'),
+                'original_name' => $file->getClientOriginalName(),
+                'mime' => $file->getClientMimeType() ?? 'application/octet-stream',
+                'size' => (int) $file->getSize(),
+            ]);
+        }
+    }
+
+    private function deletePrivateFile(?string $path): void
+    {
+        if ($path && Storage::disk('local')->exists($path)) {
+            Storage::disk('local')->delete($path);
+        }
+    }
+
+    private function downloadName(string $title, string $storedPath): string
+    {
+        $extension = strtolower(pathinfo($storedPath, PATHINFO_EXTENSION));
+        $slug = Str::slug($title) ?: 'surat';
+
+        return $extension === '' ? $slug : "{$slug}.{$extension}";
     }
 
     /** @return array<string, ?string> */

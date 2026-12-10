@@ -88,6 +88,7 @@ class WorkflowTest extends TestCase
     private function payloadFor(Organization $organization, LetterType $type): array
     {
         return [
+            'mode' => 'form',
             'organization_id' => $organization->id,
             'letter_type_id' => $type->id,
             'title' => 'Kegiatan Bakti Sosial',

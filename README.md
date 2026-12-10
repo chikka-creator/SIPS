@@ -41,6 +41,17 @@ Pertanyaan terbuka yang tersisa bersifat operasional, bukan penghalang coding:
 file kop/tanda tangan asli diunggah admin lewat halaman Pengaturan, dan format
 nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
 
+## Tampilan (design.md)
+
+Seluruh antarmuka menerapkan [`design.md`](design.md): token warna tenang
+(`canvas`/`surface`/`ink`/`brand`), Public Sans lokal, sidebar 240px +
+topbar, dashboard berfokus antrean "Menunggu Anda", form berkelompok dengan
+pratinjau langsung, detail surat kertas + **Lembar persetujuan** dengan cap
+"Disetujui", badge status teks (mis. "Menunggu Waka", "Sudah dicetak"), toast
+aksi, dan tabel yang menumpuk rapi di ponsel. Data contoh realistis untuk
+pengujian tampilan ada di `SampleLetterSeeder` (hanya berjalan di
+environment `local`).
+
 ## Yang sudah ada (Fase 1 + Fase 2 + Fase 3)
 
 - **Stack**: Laravel 12, PHP 8.3, Laravel Breeze (Blade) + Tailwind CSS +

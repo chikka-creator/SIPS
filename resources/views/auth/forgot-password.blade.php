@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
+    <div class="mb-4 text-sm text-muted">
         {{ __('Lupa kata sandi? Tidak masalah. Masukkan alamat email Anda dan kami akan mengirim tautan untuk mengatur ulang kata sandi.') }}
     </div>
 

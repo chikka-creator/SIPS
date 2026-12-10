@@ -10,8 +10,8 @@ enum LetterMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Form => 'Formulir + Template',
-            self::Upload => 'Upload File',
+            self::Form => 'Isi formulir',
+            self::Upload => 'Unggah file',
         };
     }
 

@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
+    <div class="mb-4 text-sm text-muted">
         {{ __('Area ini dilindungi. Konfirmasikan kata sandi Anda sebelum melanjutkan.') }}
     </div>
 

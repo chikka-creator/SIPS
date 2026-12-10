@@ -17,7 +17,7 @@ enum ApprovalAction: string
         return match ($this) {
             self::Submit => 'Mengajukan',
             self::Forward => 'Meneruskan',
-            self::Approve => 'Menyetujui (ACC)',
+            self::Approve => 'Menyetujui',
             self::Revise => 'Meminta Revisi',
             self::Reject => 'Menolak',
             self::Print => 'Mencetak',

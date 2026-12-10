@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
             RoleUserSeeder::class,
             LetterTypeSeeder::class,
             SettingSeeder::class,
+            // Hanya berjalan di environment local (data contoh tampilan).
+            SampleLetterSeeder::class,
         ]);
     }
 }

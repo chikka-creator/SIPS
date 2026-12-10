@@ -13,7 +13,7 @@
         </div>
         <div>
             <x-input-label for="role" value="Role" />
-            <select id="role" name="role" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <select id="role" name="role" required class="mt-1 block w-full rounded border-line focus:border-brand focus:ring-brand">
                 @foreach($roles as $role)
                     <option value="{{ $role->value }}" @selected(old('role', $user->role?->value) === $role->value)>{{ $role->label() }}</option>
                 @endforeach
@@ -28,7 +28,7 @@
         <div>
             <x-input-label for="username" value="Username (untuk login)" />
             <x-text-input id="username" name="username" type="text" class="mt-1 block w-full" :value="old('username', $user->username)" required />
-            <p class="mt-1 text-xs text-gray-500">Huruf, angka, titik, garis bawah/strip. Harus unik.</p>
+            <p class="mt-1 text-xs text-muted">Huruf, angka, titik, garis bawah/strip. Harus unik.</p>
             <x-input-error :messages="$errors->get('username')" class="mt-2" />
         </div>
         <div>
@@ -54,16 +54,16 @@
     </div>
 
     <div>
-        <span class="text-sm font-medium text-gray-700">Organisasi</span>
-        <p class="mt-1 text-xs text-gray-500">Centang organisasi tempat user ini bertugas, lalu pilih posisi yang berlaku untuk semua organisasi terpilih. Bila posisi dikosongkan: pembina OSIS/ekskul otomatis Pembina, lainnya Pengurus.</p>
+        <span class="text-sm font-medium text-ink">Organisasi</span>
+        <p class="mt-1 text-xs text-muted">Centang organisasi tempat user ini bertugas, lalu pilih posisi yang berlaku untuk semua organisasi terpilih. Bila posisi dikosongkan: pembina OSIS/ekskul otomatis Pembina, lainnya Pengurus.</p>
         @if($organizations->isEmpty())
-            <p class="mt-2 text-sm text-gray-500">Belum ada organisasi aktif.</p>
+            <p class="mt-2 text-sm text-muted">Belum ada organisasi aktif.</p>
         @else
             <div class="mt-3 grid gap-2 sm:grid-cols-2">
                 @foreach($organizations as $organization)
-                    <label class="flex items-start gap-3 rounded-md border border-gray-200 px-3 py-2">
-                        <input type="checkbox" name="organization_ids[]" value="{{ $organization->id }}" @checked($selectedOrgIds->contains($organization->id)) class="mt-0.5 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
-                        <span class="text-sm text-gray-800">{{ $organization->name }} <span class="text-xs text-gray-400">({{ $organization->code }})</span></span>
+                    <label class="flex items-start gap-3 rounded border border-line px-3 py-2">
+                        <input type="checkbox" name="organization_ids[]" value="{{ $organization->id }}" @checked($selectedOrgIds->contains($organization->id)) class="mt-0.5 rounded border-line text-brand focus:ring-brand">
+                        <span class="text-sm text-ink">{{ $organization->name }} <span class="text-xs text-muted">({{ $organization->code }})</span></span>
                     </label>
                 @endforeach
             </div>
@@ -74,7 +74,7 @@
 
     <div class="max-w-xs">
         <x-input-label for="organization_position" value="Posisi di Organisasi" />
-        <select id="organization_position" name="organization_position" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+        <select id="organization_position" name="organization_position" class="mt-1 block w-full rounded border-line focus:border-brand focus:ring-brand">
             <option value="">(Otomatis sesuai role)</option>
             <option value="pembina" @selected(old('organization_position', $currentPosition) === 'pembina')>Pembina</option>
             <option value="pengurus" @selected(old('organization_position', $currentPosition) === 'pengurus')>Pengurus</option>
@@ -84,7 +84,7 @@
 
     <label class="flex items-center gap-3">
         <input type="hidden" name="is_active" value="0">
-        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $user->is_active)) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
-        <span class="text-sm text-gray-700">Akun aktif (bisa login)</span>
+        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $user->is_active)) class="rounded border-line text-brand focus:ring-brand">
+        <span class="text-sm text-ink">Akun aktif (bisa login)</span>
     </label>
 </div>

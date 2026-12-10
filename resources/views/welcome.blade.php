@@ -9,23 +9,23 @@
         <title>SIPS &mdash; {{ $schoolName }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-gray-100 font-sans antialiased">
+    <body class="bg-canvas font-sans text-ink antialiased">
         <div class="min-h-screen flex flex-col">
-            <header class="bg-white shadow-sm">
-                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <header class="border-b border-line bg-surface">
+                <div class="mx-auto max-w-shell px-4 sm:px-6 lg:px-8">
                     <div class="flex h-16 items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-md bg-indigo-600 text-sm font-bold text-white">S</span>
+                            <span class="flex h-9 w-9 items-center justify-center rounded bg-brand text-sm font-bold text-white">S</span>
                             <div>
-                                <p class="text-sm font-semibold text-gray-900">SIPS</p>
-                                <p class="text-xs text-gray-500">Sistem Perizinan Surat</p>
+                                <p class="text-sm font-semibold text-ink">SIPS</p>
+                                <p class="text-xs text-muted">Sistem Perizinan Surat</p>
                             </div>
                         </div>
                         <nav class="flex items-center gap-3">
                             @auth
-                                <a href="{{ route('dashboard') }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Dashboard</a>
+                                <a href="{{ route('dashboard') }}" class="inline-flex h-9 items-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Dashboard</a>
                             @else
-                                <a href="{{ route('login') }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Masuk</a>
+                                <a href="{{ route('login') }}" class="inline-flex h-9 items-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Masuk</a>
                             @endauth
                         </nav>
                     </div>
@@ -33,32 +33,32 @@
             </header>
 
             <main class="flex-1">
-                <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+                <div class="mx-auto max-w-shell px-4 py-16 sm:px-6 lg:px-8">
                     <div class="max-w-3xl">
-                        <h1 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+                        <h1 class="text-3xl font-semibold leading-tight text-ink sm:text-4xl">
                             Pengajuan dan persetujuan surat kegiatan {{ $schoolName }}
                         </h1>
-                        <p class="mt-4 text-base text-gray-600">
-                            OSIS dan ekstrakurikuler mengajukan surat melalui website, surat melewati jalur
-                            persetujuan sesuai asalnya, dan Waka Kesiswaan memberi ACC final lalu mencetak
-                            surat yang disetujui. Setiap surat tercatat dan dapat dilacak statusnya.
+                        <p class="mt-4 max-w-prose text-base text-muted">
+                            OSIS dan ekstrakurikuler mengajukan surat melalui website. Surat melewati jalur
+                            persetujuan sesuai asalnya, dan Waka Kesiswaan mencetak surat yang disetujui.
+                            Setiap surat tercatat dan dapat dilacak statusnya.
                         </p>
                         <div class="mt-8 flex flex-wrap gap-3">
                             @auth
-                                <a href="{{ route('dashboard') }}" class="rounded-md bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700">Buka Dashboard</a>
+                                <a href="{{ route('dashboard') }}" class="inline-flex h-10 items-center rounded bg-brand px-5 text-sm font-medium text-white hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Buka dashboard</a>
                             @else
-                                <a href="{{ route('login') }}" class="rounded-md bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700">Masuk ke SIPS</a>
+                                <a href="{{ route('login') }}" class="inline-flex h-10 items-center rounded bg-brand px-5 text-sm font-medium text-white hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Masuk ke SIPS</a>
                             @endauth
                         </div>
-                        <p class="mt-6 text-sm text-gray-500">
+                        <p class="mt-6 text-sm text-muted">
                             Sistem internal sekolah. Akun dibuat oleh admin sekolah &mdash; tidak tersedia pendaftaran mandiri.
                         </p>
                     </div>
                 </div>
             </main>
 
-            <footer class="bg-white">
-                <div class="mx-auto max-w-7xl px-4 py-6 text-sm text-gray-500 sm:px-6 lg:px-8">
+            <footer class="border-t border-line bg-surface">
+                <div class="mx-auto max-w-shell px-4 py-6 text-sm text-muted sm:px-6 lg:px-8">
                     SIPS &mdash; {{ $schoolName }}
                 </div>
             </footer>

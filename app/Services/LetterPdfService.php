@@ -34,10 +34,16 @@ class LetterPdfService
             ? $template
             : 'letters.templates.generic';
 
-        $html = view($templateView, [
+        $body = view($templateView, [
             'letter' => $letter,
             'settings' => $this->settingsForPdf(),
         ])->render();
+
+        // Halaman cetak terpisah: A4, margin 2,5 cm, font surat resmi.
+        $html = '<html><head><meta charset="utf-8"><style>'
+            .'@page { size: A4; margin: 2.5cm; }'
+            .'body { font-family: "Times New Roman", Tinos, serif; font-size: 12pt; line-height: 1.5; color: #1D2528; }'
+            .'</style></head><body>'.$body.'</body></html>';
 
         return Pdf::loadHTML($html)->setPaper('a4', 'portrait');
     }

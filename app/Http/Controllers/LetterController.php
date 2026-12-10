@@ -15,6 +15,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Policies\LetterPolicy;
 use App\Services\LetterPdfService;
+use App\Services\LetterWorkflowService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,15 +35,22 @@ class LetterController extends Controller
     {
         $this->authorize('viewAny', Letter::class);
 
+        $selectedStatus = LetterStatus::tryFrom((string) $request->query('status', ''));
+        $isQueue = in_array($selectedStatus, [
+            LetterStatus::DiajukanKePembina,
+            LetterStatus::DiajukanKeWaka,
+            LetterStatus::DiajukanKeKepsek,
+        ], true);
+
         $letters = $this->filteredLetters($request)
-            ->latest()
+            ->when($isQueue, fn ($query) => $query->oldest(), fn ($query) => $query->latest())
             ->paginate(15)
             ->withQueryString();
 
         return view('letters.index', [
             'letters' => $letters,
             'statuses' => LetterStatus::cases(),
-            'selectedStatus' => LetterStatus::tryFrom((string) $request->query('status', ''))?->value,
+            'selectedStatus' => $selectedStatus?->value,
             'organizations' => $this->filterOrganizations($request->user()),
             'letterTypes' => LetterType::query()->orderBy('name')->get(),
         ]);
@@ -140,7 +149,7 @@ class LetterController extends Controller
         ]);
     }
 
-    public function store(StoreLetterRequest $request): RedirectResponse
+    public function store(StoreLetterRequest $request, LetterWorkflowService $workflow): RedirectResponse
     {
         $validated = $request->validated();
         $mode = LetterMode::from($validated['mode']);
@@ -171,6 +180,10 @@ class LetterController extends Controller
             return $letter;
         });
 
+        if ($request->input('intent') === 'submit') {
+            return $this->submitAfterSave($workflow, $request->user(), $letter, 'Surat berhasil diajukan.');
+        }
+
         $message = $mode === LetterMode::Upload
             ? 'Surat upload disimpan sebagai draft. Periksa detailnya, lalu ajukan bila sudah benar.'
             : 'Surat disimpan sebagai draft. Periksa pratinjau, lalu ajukan bila sudah benar.';
@@ -187,6 +200,7 @@ class LetterController extends Controller
         return view('letters.show', [
             'letter' => $letter,
             'settings' => $this->settingsValues(),
+            'approvalSteps' => $this->approvalSteps($letter),
         ]);
     }
 
@@ -201,7 +215,7 @@ class LetterController extends Controller
         ]);
     }
 
-    public function update(UpdateLetterRequest $request, Letter $letter): RedirectResponse
+    public function update(UpdateLetterRequest $request, Letter $letter, LetterWorkflowService $workflow): RedirectResponse
     {
         $validated = $request->validated();
         $mode = LetterMode::from($validated['mode']);
@@ -231,6 +245,10 @@ class LetterController extends Controller
 
             $this->storeAttachments($request, $letter);
         });
+
+        if ($request->input('intent') === 'submit') {
+            return $this->submitAfterSave($workflow, $request->user(), $letter, 'Surat berhasil diajukan ulang.');
+        }
 
         return redirect()->route('letters.show', $letter)
             ->with('status', 'Surat berhasil diperbarui.');
@@ -318,6 +336,87 @@ class LetterController extends Controller
         ]);
     }
 
+    /**
+     * Langkah lembar persetujuan untuk detail surat (design.md §6).
+     *
+     * @return list<array{key: string, label: string, state: string, actorName: ?string, actionLabel: ?string, at: mixed, note: ?string}>
+     */
+    private function approvalSteps(Letter $letter): array
+    {
+        $approvals = $letter->approvals;
+
+        $lastAction = function (array $actions, ?UserRole $role = null) use ($approvals) {
+            $matching = $approvals->filter(function ($approval) use ($actions, $role) {
+                if (! in_array($approval->action->value, $actions, true)) {
+                    return false;
+                }
+
+                return $role === null || $approval->actor?->role === $role;
+            });
+
+            return $matching->last();
+        };
+
+        $submission = $lastAction(['submit', 'resubmit']);
+        $pembinaAction = $lastAction(['forward', 'revise', 'reject'], UserRole::PembinaOsis);
+        $wakaAction = $lastAction(['forward', 'approve', 'revise', 'reject'], UserRole::WakaKesiswaan);
+        $kepsekAction = $lastAction(['approve', 'revise', 'reject'], UserRole::KepalaSekolah);
+
+        $step = function (string $key, string $label, string $state, $action) {
+            return [
+                'key' => $key,
+                'label' => $label,
+                'state' => $state,
+                'actorName' => $action?->actor?->name,
+                'actionLabel' => $action?->action->label(),
+                'at' => $action?->created_at,
+                'note' => $action?->note,
+            ];
+        };
+
+        $steps = [
+            $step(
+                'pengaju',
+                'Pengaju',
+                $submission ? 'done' : 'current',
+                $submission
+            ),
+        ];
+
+        if ($letter->organization?->isOsis()) {
+            $steps[] = $step(
+                'pembina',
+                'Pembina OSIS',
+                $pembinaAction || $wakaAction || $kepsekAction
+                    ? 'done'
+                    : ($letter->status === LetterStatus::DiajukanKePembina ? 'current' : 'upcoming'),
+                $pembinaAction
+            );
+        }
+
+        $steps[] = $step(
+            'waka',
+            'Waka Kesiswaan',
+            $wakaAction || $kepsekAction
+                ? 'done'
+                : ($letter->status === LetterStatus::DiajukanKeWaka ? 'current' : 'upcoming'),
+            $wakaAction
+        );
+
+        if ($letter->letterType?->requires_principal) {
+            $steps[] = $step(
+                'kepsek',
+                'Kepala Sekolah',
+                $kepsekAction
+                    ? 'done'
+                    : ($letter->status === LetterStatus::DiajukanKeKepsek ? 'current' : 'upcoming'),
+                $kepsekAction
+            );
+        }
+
+        return $steps;
+    }
+
     /** @return Collection<int, Organization> */
     private function allowedOrganizations(User $user): Collection
     {
@@ -380,6 +479,17 @@ class LetterController extends Controller
         if ($path && Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
         }
+    }
+
+    private function submitAfterSave(LetterWorkflowService $workflow, User $user, Letter $letter, string $message): RedirectResponse
+    {
+        try {
+            $workflow->submit($user, $letter);
+        } catch (ValidationException $e) {
+            return redirect()->route('letters.show', $letter)->withErrors($e->validator);
+        }
+
+        return redirect()->route('letters.show', $letter)->with('status', $message);
     }
 
     private function downloadName(string $title, string $storedPath): string

@@ -1,20 +1,20 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Pratinjau Surat</h2>
-            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $letter->status->badgeClass() }}">{{ $letter->status->label() }}</span>
+            <h2 class="font-semibold text-xl text-ink leading-tight">Pratinjau Surat</h2>
+            <x-status-badge :status="$letter->status" />
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 px-4 sm:px-0 space-y-4">
-            <div class="flex justify-end">
-                <a href="{{ route('letters.show', $letter) }}" class="rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Kembali ke Detail</a>
+    <div class="mx-auto w-full max-w-shell px-4 py-6 sm:px-6">
+        <div class="mx-auto max-w-3xl space-y-4">
+            <div class="no-print flex justify-end">
+                <a href="{{ route('letters.show', $letter) }}" class="inline-flex h-9 items-center rounded border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Kembali ke detail</a>
             </div>
-            <div class="bg-white shadow-sm sm:rounded-lg p-8">
+            <div class="border border-line bg-surface p-8 font-letter text-base leading-[1.5] text-ink sm:p-10">
                 @include($templateView, ['letter' => $letter, 'settings' => $settings])
             </div>
-            <p class="text-xs text-gray-500">Pratinjau dari template surat. PDF resmi (dengan nomor surat) dapat diunduh dari halaman detail setelah surat disetujui.</p>
+            <p class="no-print text-xs text-muted">Pratinjau mengikuti template surat. PDF resmi dengan nomor surat dapat diunduh dari halaman detail setelah surat disetujui.</p>
         </div>
     </div>
 </x-app-layout>

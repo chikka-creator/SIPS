@@ -12,8 +12,34 @@ export default {
 
     theme: {
         extend: {
+            colors: {
+                canvas: '#F2F3F0',
+                surface: '#FFFFFF',
+                ink: '#1D2528',
+                muted: '#5B666B',
+                line: '#D9DDD8',
+                brand: {
+                    DEFAULT: '#1F5A4B',
+                    hover: '#184A3D',
+                    tint: '#E4EEEA',
+                },
+            },
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['"Public Sans"', 'system-ui', 'sans-serif'],
+                letter: ['"Times New Roman"', 'Tinos', 'serif'],
+                // Auth/layout Breeze lama mengacu fontFamily.sans; pertahankan defaultTheme di sana.
+                _breeze: ['Figtree', ...defaultTheme.fontFamily.sans],
+            },
+            borderRadius: {
+                sm: '4px',
+                DEFAULT: '6px',
+            },
+            boxShadow: {
+                dropdown: '0 8px 24px rgba(29, 37, 40, 0.12)',
+            },
+            maxWidth: {
+                shell: '1200px',
+                letterform: '720px',
             },
         },
     },

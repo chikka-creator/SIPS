@@ -1,3 +1,68 @@
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/500.css';
+@import '@fontsource/public-sans/600.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Tabel menjadi daftar bertumpuk di layar ponsel (design.md §4):
+ * tanpa scroll horizontal, baris tampil sebagai blok berisi sel-selnya.
+ */
+@media (max-width: 639px) {
+    .overflow-x-auto {
+        overflow-x: visible;
+    }
+
+    table.data-table thead {
+        display: none;
+    }
+
+    table.data-table tbody tr {
+        display: block;
+        border: 1px solid #d9ddd8;
+        border-radius: 6px;
+        background: #ffffff;
+        margin-bottom: 10px;
+        padding: 6px 12px;
+    }
+
+    table.data-table tbody td {
+        display: block;
+        padding: 5px 0 !important;
+        border-bottom: 1px solid #eef0ec;
+    }
+
+    table.data-table tbody td:last-child {
+        border-bottom: none;
+    }
+}
+
+/* Halaman cetak/pratinjau: sembunyikan elemen aplikasi (design.md §6). */
+@media print {
+    #app-sidebar,
+    #app-topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+
+    @page {
+        size: A4;
+        margin: 2.5cm;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

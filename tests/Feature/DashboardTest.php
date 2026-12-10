@@ -28,7 +28,7 @@ class DashboardTest extends TestCase
                 ->get('/dashboard')
                 ->assertOk()
                 ->assertSee($role->label())
-                ->assertSee('Ringkasan Surat');
+                ->assertSee('Menunggu Anda');
 
             auth()->logout();
         }

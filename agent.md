@@ -2,6 +2,8 @@
 
 > Brief proyek untuk AI coding agent (Claude Code, dll). Baca seluruh file ini sebelum menulis kode. Bagian bertanda **[ASUMSI]** bisa diubah oleh pemilik proyek.
 >
+> **Tampilan:** sebelum mengubah UI apa pun, baca [`design.md`](design.md) — token warna/tipografi, shell sidebar, komponen, dan rancangan per halaman di sana mengikat. Implementasinya sudah diterapkan ke seluruh halaman (terverifikasi screenshot 1280px dan 375px).
+>
 > **Diperbarui 10 Desember 2026** sesuai keputusan pemilik proyek:
 > (1) Kepala Sekolah hanya untuk jenis surat tertentu — flag `letter_types.requires_principal`
 > (default `false`); bila `true`, ACC Waka dilanjutkan ke role `kepala_sekolah`

@@ -1,7 +1,7 @@
 <x-guest-layout>
-    <div class="mb-6 text-center">
-        <h1 class="text-xl font-bold text-gray-900">Masuk ke SIPS</h1>
-        <p class="mt-1 text-sm text-gray-600">Sistem Perizinan Surat {{ \App\Models\Setting::getValue('school_name', 'SMKN 1 Surabaya') }}</p>
+    <div class="mb-6">
+        <h1 class="text-2xl font-semibold text-ink">Masuk</h1>
+        <p class="mt-1 text-sm text-muted">Pengajuan dan persetujuan surat kegiatan {{ \App\Models\Setting::getValue('school_name', 'SMKN 1 Surabaya') }}.</p>
     </div>
 
     <!-- Session Status -->
@@ -32,14 +32,14 @@
         <!-- Ingat Saya -->
         <div class="block mt-4">
             <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">Ingat saya</span>
+                <input id="remember_me" type="checkbox" class="rounded border-line text-brand focus:ring-brand" name="remember">
+                <span class="ms-2 text-sm text-muted">Ingat saya</span>
             </label>
         </div>
 
         <div class="flex items-center justify-end mt-4">
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
+                <a class="underline text-sm text-muted hover:text-ink rounded focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand" href="{{ route('password.request') }}">
                     Lupa kata sandi?
                 </a>
             @endif
@@ -49,7 +49,7 @@
             </x-primary-button>
         </div>
 
-        <p class="mt-6 text-center text-sm text-gray-500">
+        <p class="mt-6 text-center text-sm text-muted">
             Akun dibuat oleh admin sekolah. Hubungi admin bila Anda belum memiliki akun.
         </p>
     </form>

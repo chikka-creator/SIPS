@@ -205,6 +205,33 @@ class WorkflowTest extends TestCase
 
     // ---------- Alur OSIS ----------
 
+    public function test_create_with_intent_submit_submits_immediately(): void
+    {
+        $payload = $this->payloadFor($this->osisOrg, $this->plainType);
+        $payload['intent'] = 'submit';
+
+        $this->actingAs($this->osisUser)
+            ->post(route('letters.store'), $payload)
+            ->assertRedirect();
+
+        $letter = Letter::query()->where('title', 'Kegiatan Bakti Sosial')->firstOrFail();
+        $this->assertSame(LetterStatus::DiajukanKePembina, $letter->status);
+    }
+
+    public function test_update_with_intent_submit_resubmits_revisi_letter(): void
+    {
+        $letter = $this->makeLetter($this->osisOrg, $this->osisUser, LetterStatus::Revisi);
+
+        $payload = $this->payloadFor($this->osisOrg, $this->plainType);
+        $payload['intent'] = 'submit';
+
+        $this->actingAs($this->osisUser)
+            ->put(route('letters.update', $letter), $payload)
+            ->assertRedirect(route('letters.show', $letter));
+
+        $this->assertSame(LetterStatus::DiajukanKePembina, $letter->refresh()->status);
+    }
+
     public function test_osis_submit_goes_to_pembina_and_notifies_them(): void
     {
         $letter = $this->makeLetter($this->osisOrg, $this->osisUser);

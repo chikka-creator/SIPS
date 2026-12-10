@@ -1,148 +1,120 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Detail Surat</h2>
-            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $letter->status->badgeClass() }}">{{ $letter->status->label() }}</span>
+            <h2 class="text-xl font-semibold leading-tight text-ink">Detail surat</h2>
+            <x-status-badge :status="$letter->status" />
             @if($letter->letterType?->requires_principal)
-                <span class="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800 ring-1 ring-inset ring-purple-300">Perlu ACC Kepala Sekolah</span>
+                <span class="hidden h-6 items-center rounded-sm bg-[#E7E4F0] px-2 text-xs font-medium text-[#4B4278] sm:inline-flex">Perlu ACC Kepala Sekolah</span>
             @endif
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8 px-4 sm:px-0 space-y-6">
-            @if(session('status'))
-                <div class="rounded-md bg-green-100 px-4 py-3 text-sm text-green-800">{{ session('status') }}</div>
+    <div class="mx-auto w-full max-w-shell px-4 py-6 sm:px-6">
+        @if($errors->any())
+            <div class="mb-4 rounded border border-line bg-[#F5DFDC] px-4 py-3 text-sm text-[#8E3029]">
+                <ul class="list-disc ps-5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- Toolbar --}}
+        <div class="mb-4 flex flex-wrap justify-end gap-2">
+            @if($letter->mode->value === 'form')
+                <a href="{{ route('letters.preview', $letter) }}" class="inline-flex h-9 items-center rounded border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Pratinjau</a>
+                @can('downloadPdf', $letter)
+                    <a href="{{ route('letters.pdf', $letter) }}" class="inline-flex h-9 items-center rounded border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Unduh PDF</a>
+                @endcan
+            @else
+                @can('downloadFile', $letter)
+                    <a href="{{ route('letters.file.download', $letter) }}" class="inline-flex h-9 items-center rounded border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Unduh file asli</a>
+                @endcan
             @endif
+            @can('update', $letter)
+                <a href="{{ route('letters.edit', $letter) }}" class="inline-flex h-9 items-center rounded border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Ubah</a>
+            @endcan
+            @can('delete', $letter)
+                <form method="POST" action="{{ route('letters.destroy', $letter) }}" onsubmit="return confirm('Hapus surat draft ini?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="inline-flex h-9 items-center rounded border border-[#8E3029] bg-surface px-4 text-sm font-medium text-[#8E3029] hover:bg-[#F5DFDC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8E3029] focus-visible:ring-offset-2">Hapus</button>
+                </form>
+            @endcan
+            @can('print', $letter)
+                <form method="POST" action="{{ route('letters.print', $letter) }}" onsubmit="return confirm('Cetak surat ini? PDF akan diunduh dan status dicatat sebagai sudah dicetak.');">
+                    @csrf
+                    <button type="submit" class="inline-flex h-9 items-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">{{ $letter->mode->value === 'upload' ? 'Cetak / unduh file asli' : 'Cetak PDF' }}</button>
+                </form>
+            @endcan
+        </div>
 
-            @if($errors->any())
-                <div class="rounded-md bg-red-100 px-4 py-3 text-sm text-red-800">
-                    <ul class="list-disc ps-5">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <div class="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h3 class="text-lg font-semibold text-gray-900">{{ $letter->title }}</h3>
-                        <p class="mt-1 text-sm text-gray-600">
-                            {{ $letter->organization?->name }} &middot; {{ $letter->letterType?->name }} &middot; {{ $letter->mode->label() }}
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        @if($letter->mode->value === 'form')
-                            <a href="{{ route('letters.preview', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Pratinjau</a>
-                        @endif
-                        @if($letter->mode->value === 'form')
-                            @can('downloadPdf', $letter)
-                                <a href="{{ route('letters.pdf', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh PDF</a>
-                            @endcan
-                        @else
-                            @can('downloadFile', $letter)
-                                <a href="{{ route('letters.file.download', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Unduh File Asli</a>
-                            @endcan
-                        @endif
-                        @can('print', $letter)
-                            <form method="POST" action="{{ route('letters.print', $letter) }}" onsubmit="return confirm('Cetak surat ini? PDF akan diunduh dan status dicatat sebagai dicetak.');">
-                                @csrf
-                                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">{{ $letter->mode->value === 'upload' ? 'Cetak / Unduh File Asli' : 'Cetak PDF' }}</button>
-                            </form>
-                        @endcan
-                        @can('update', $letter)
-                            <a href="{{ route('letters.edit', $letter) }}" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">Ubah</a>
-                        @endcan
-                        @can('delete', $letter)
-                            <form method="POST" action="{{ route('letters.destroy', $letter) }}" onsubmit="return confirm('Hapus surat draft ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="rounded-md bg-white px-3 py-2 text-sm font-medium text-red-700 shadow-sm ring-1 ring-red-300 hover:bg-red-50">Hapus</button>
-                            </form>
-                        @endcan
-                    </div>
-                </div>
-
-                <dl class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-                    <div><dt class="font-medium text-gray-500">Pembuat</dt><dd class="mt-1 text-gray-900">{{ $letter->creator?->name }}</dd></div>
-                    <div><dt class="font-medium text-gray-500">Nomor Surat</dt><dd class="mt-1 text-gray-900">{{ $letter->letter_number ?? '(belum diterbitkan)' }}</dd></div>
-                    <div>
-                        <dt class="font-medium text-gray-500">Tanggal Kegiatan</dt>
-                        <dd class="mt-1 text-gray-900">
-                            @if($letter->activity_date_start)
-                                {{ $letter->activity_date_start->translatedFormat('d F Y') }}@if($letter->activity_date_end && $letter->activity_date_end->ne($letter->activity_date_start)) s.d. {{ $letter->activity_date_end->translatedFormat('d F Y') }}@endif
-                            @else
-                                -
+        <div class="grid items-start gap-6 lg:grid-cols-5">
+            {{-- Kiri: kertas surat --}}
+            <div class="min-w-0 space-y-6 lg:col-span-3">
+                <section class="border border-line bg-surface p-6 sm:p-10" aria-label="Isi surat">
+                    @if($letter->mode->value === 'form')
+                        <div class="font-letter text-base leading-[1.5] text-ink">
+                            @php
+                                $template = $letter->letterType?->template_view;
+                                $templateView = $template && view()->exists($template) ? $template : 'letters.templates.generic';
+                            @endphp
+                            @include($templateView, ['letter' => $letter, 'settings' => $settings])
+                        </div>
+                    @else
+                        <div class="font-letter text-base leading-[1.5] text-ink">
+                            @include('letters.templates.partials.kop')
+                            <div class="mt-8 text-center">
+                                <p class="text-lg font-bold uppercase underline">{{ $letter->letterType?->name }}</p>
+                                <p class="mt-1 text-xs text-muted">Nomor: {{ $letter->letter_number ?? 'belum diterbitkan' }}</p>
+                            </div>
+                            <dl class="mt-8 space-y-2">
+                                <div><span class="text-muted">Judul kegiatan:</span> {{ $letter->title }}</div>
+                                <div><span class="text-muted">Organisasi:</span> {{ $letter->organization?->name }}</div>
+                                @if($letter->activity_date_start)
+                                    <div><span class="text-muted">Tanggal kegiatan:</span> {{ $letter->activity_date_start->translatedFormat('d F Y') }}@if($letter->activity_date_end && $letter->activity_date_end->ne($letter->activity_date_start)) s.d. {{ $letter->activity_date_end->translatedFormat('d F Y') }}@endif</div>
+                                @endif
+                                @if($letter->location)
+                                    <div><span class="text-muted">Tempat:</span> {{ $letter->location }}</div>
+                                @endif
+                            </dl>
+                            @if(!empty($letter->content['description']))
+                                <p class="mt-6 whitespace-pre-line text-justify">{{ $letter->content['description'] }}</p>
                             @endif
-                        </dd>
-                    </div>
-                    <div><dt class="font-medium text-gray-500">Tempat</dt><dd class="mt-1 text-gray-900">{{ $letter->location ?? '-' }}</dd></div>
-                    <div><dt class="font-medium text-gray-500">Diajukan pada</dt><dd class="mt-1 text-gray-900">{{ $letter->submitted_at?->format('d-m-Y H:i') ?? '-' }}</dd></div>
-                    <div>
-                        <dt class="font-medium text-gray-500">Disetujui oleh</dt>
-                        <dd class="mt-1 text-gray-900">{{ $letter->approver?->name ?? '-' }}@if($letter->approved_at) ({{ $letter->approved_at->format('d-m-Y H:i') }})@endif</dd>
-                    </div>
-                    <div><dt class="font-medium text-gray-500">Dicetak pada</dt><dd class="mt-1 text-gray-900">{{ $letter->printed_at?->format('d-m-Y H:i') ?? '-' }}</dd></div>
-                </dl>
-
-                @php
-                    $content = $letter->content ?? [];
-                @endphp
-
-                <div class="mt-6 space-y-4 text-sm">
-                    @if(!empty($content['description']))
-                        <div>
-                            <h4 class="font-medium text-gray-900">Deskripsi / Tujuan</h4>
-                            <p class="mt-1 whitespace-pre-line text-gray-700">{{ $content['description'] }}</p>
+                        </div>
+                        <div class="mt-8 rounded border border-line bg-canvas p-4 text-sm">
+                            <p class="font-medium text-ink">File asli</p>
+                            <p class="mt-1 text-muted">{{ basename($letter->file_path ?? '-') }}</p>
+                            @can('downloadFile', $letter)
+                                <a href="{{ route('letters.file.download', $letter) }}" class="mt-2 inline-block font-medium text-brand hover:underline">Unduh file asli</a>
+                            @endcan
                         </div>
                     @endif
-                    @if(!empty($content['participants']))
-                        <div><h4 class="font-medium text-gray-900">Peserta</h4><p class="mt-1 text-gray-700">{{ $content['participants'] }}</p></div>
-                    @endif
-                    @if(!empty($content['amount']))
-                        <div><h4 class="font-medium text-gray-900">Jumlah Anggaran</h4><p class="mt-1 text-gray-700">Rp{{ number_format((float) $content['amount'], 0, ',', '.') }}</p></div>
-                    @endif
-                    @if(!empty($content['students']))
-                        <div><h4 class="font-medium text-gray-900">Daftar Siswa</h4><p class="mt-1 whitespace-pre-line text-gray-700">{{ $content['students'] }}</p></div>
-                    @endif
-                    @if(!empty($content['person_in_charge']))
-                        <div><h4 class="font-medium text-gray-900">Penanggung Jawab</h4><p class="mt-1 text-gray-700">{{ $content['person_in_charge'] }}</p></div>
-                    @endif
-                </div>
+                </section>
 
-                @if($letter->mode->value === 'upload')
-                    <div class="mt-6 border-t border-gray-100 pt-4 text-sm">
-                        <h4 class="font-medium text-gray-900">File Surat Asli</h4>
-                        <p class="mt-1 text-gray-600">{{ basename($letter->file_path ?? '-') }}</p>
-                        @can('downloadFile', $letter)
-                            <a href="{{ route('letters.file.download', $letter) }}" class="mt-2 inline-block font-medium text-indigo-600 hover:text-indigo-800">Unduh File Asli</a>
-                        @endcan
-                    </div>
-                @endif
-
-                <div class="mt-6 border-t border-gray-100 pt-4 text-sm">
-                    <h4 class="font-medium text-gray-900">Lampiran</h4>
+                {{-- Lampiran --}}
+                <section class="rounded border border-line bg-surface p-5 sm:p-6" aria-label="Lampiran">
+                    <h3 class="text-base font-semibold text-ink">Lampiran</h3>
                     @if($letter->attachments->isEmpty())
-                        <p class="mt-1 text-gray-500">Tidak ada lampiran.</p>
+                        <p class="mt-2 text-sm text-muted">Tidak ada lampiran.</p>
                     @else
-                        <ul class="mt-2 divide-y divide-gray-100">
+                        <ul class="mt-2 divide-y divide-line">
                             @foreach($letter->attachments as $attachment)
-                                <li class="flex flex-wrap items-center justify-between gap-3 py-2">
-                                    <span class="text-gray-700">
+                                <li class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                                    <span class="text-ink">
                                         {{ $attachment->original_name }}
-                                        <span class="text-xs text-gray-400">({{ number_format($attachment->size / 1024, 1, ',', '.') }} KB)</span>
+                                        <span class="text-xs text-muted">({{ number_format($attachment->size / 1024, 1, ',', '.') }} KB)</span>
                                     </span>
-                                    <span class="flex items-center gap-3">
+                                    <span class="flex items-center gap-4">
                                         @can('downloadFile', $letter)
-                                            <a href="{{ route('letters.attachments.download', [$letter, $attachment]) }}" class="font-medium text-indigo-600 hover:text-indigo-800">Unduh</a>
+                                            <a href="{{ route('letters.attachments.download', [$letter, $attachment]) }}" class="font-medium text-brand hover:underline">Unduh</a>
                                         @endcan
                                         @can('update', $letter)
                                             <form method="POST" action="{{ route('letters.attachments.destroy', [$letter, $attachment]) }}" onsubmit="return confirm('Hapus lampiran ini?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="font-medium text-red-600 hover:text-red-800">Hapus</button>
+                                                <button type="submit" class="font-medium text-[#8E3029] hover:underline">Hapus</button>
                                             </form>
                                         @endcan
                                     </span>
@@ -150,98 +122,134 @@
                             @endforeach
                         </ul>
                     @endif
-                </div>
+                </section>
             </div>
 
-            {{-- Aksi pembuat --}}
-            @can('submit', $letter)
-                <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                    <h3 class="text-base font-semibold text-gray-900">{{ $letter->status->value === 'revisi' ? 'Ajukan Ulang' : 'Ajukan Surat' }}</h3>
-                    <p class="mt-1 text-sm text-gray-600">
-                        @if($letter->organization?->isOsis())
-                            Surat OSIS diajukan ke Pembina OSIS terlebih dahulu.
-                        @else
-                            Surat ekskul diajukan langsung ke Waka Kesiswaan.
+            {{-- Kanan: lembar persetujuan & aksi --}}
+            <div class="min-w-0 space-y-4 lg:col-span-2 lg:sticky lg:top-20">
+                <section class="rounded border border-line bg-surface p-5 sm:p-6" aria-label="Lembar persetujuan">
+                    <div class="flex items-start justify-between gap-3">
+                        <h3 class="text-base font-semibold text-ink">Lembar persetujuan</h3>
+                        @if(in_array($letter->status->value, ['disetujui', 'dicetak'], true))
+                            <span class="inline-block rotate-[3deg] rounded-sm border-2 border-[#1F5A3B] px-2 py-1 text-center leading-tight text-[#1F5A3B]">
+                                <span class="block text-sm font-bold uppercase">Disetujui</span>
+                                <span class="block text-[10px] font-medium normal-case">{{ $letter->approved_at?->translatedFormat('d F Y') }}</span>
+                            </span>
                         @endif
-                    </p>
-                    <form method="POST" action="{{ route('letters.submit', $letter) }}" class="mt-4" onsubmit="return confirm('Ajukan surat ini? Pastikan isi dan pratinjau sudah benar.');">
-                        @csrf
-                        <x-primary-button>{{ $letter->status->value === 'revisi' ? 'Ajukan Ulang' : 'Ajukan Surat' }}</x-primary-button>
-                    </form>
-                </div>
-            @endcan
-
-            {{-- Peninjauan Pembina OSIS --}}
-            @can('reviewPembina', $letter)
-                <div class="bg-white shadow-sm sm:rounded-lg p-6 space-y-6">
-                    <h3 class="text-base font-semibold text-gray-900">Peninjauan Pembina OSIS</h3>
-
-                    <form method="POST" action="{{ route('letters.forward', $letter) }}" class="space-y-3">
-                        @csrf
-                        <div>
-                            <x-input-label for="forward_note" value="Catatan (opsional)" />
-                            <textarea id="forward_note" name="note" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('note') }}</textarea>
-                        </div>
-                        <x-primary-button>Teruskan ke Waka</x-primary-button>
-                    </form>
-
-                    @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => null])
-                </div>
-            @endcan
-
-            {{-- Peninjauan Waka --}}
-            @can('reviewWaka', $letter)
-                <div class="bg-white shadow-sm sm:rounded-lg p-6 space-y-6">
-                    <h3 class="text-base font-semibold text-gray-900">Peninjauan Waka Kesiswaan</h3>
-                    @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => route('letters.approve', $letter), 'approveLabel' => $letter->letterType?->requires_principal ? 'ACC & Teruskan ke Kepala Sekolah' : 'ACC / Setujui'])
-                </div>
-            @endcan
-
-            {{-- Peninjauan Kepala Sekolah --}}
-            @can('reviewKepsek', $letter)
-                <div class="bg-white shadow-sm sm:rounded-lg p-6 space-y-6">
-                    <h3 class="text-base font-semibold text-gray-900">Peninjauan Kepala Sekolah (ACC Final)</h3>
-                    @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => route('letters.approve', $letter), 'approveLabel' => 'ACC / Setujui'])
-                </div>
-            @endcan
-
-            {{-- Riwayat --}}
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-base font-semibold text-gray-900">Riwayat Persetujuan</h3>
-
-                @if($letter->approvals->isEmpty())
-                    <p class="mt-3 text-sm text-gray-600">Belum ada riwayat. Riwayat akan tercatat setiap surat mengajukan / ditinjau.</p>
-                @else
-                    <div class="mt-4 overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead>
-                                <tr class="text-left text-gray-500">
-                                    <th class="py-2 pr-4 font-medium">Waktu</th>
-                                    <th class="py-2 pr-4 font-medium">Oleh</th>
-                                    <th class="py-2 pr-4 font-medium">Aksi</th>
-                                    <th class="py-2 pr-4 font-medium">Perubahan Status</th>
-                                    <th class="py-2 font-medium">Catatan</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100">
-                                @foreach($letter->approvals as $approval)
-                                    <tr>
-                                        <td class="py-2 pr-4 text-gray-600">{{ $approval->created_at?->format('d-m-Y H:i') }}</td>
-                                        <td class="py-2 pr-4 text-gray-900">{{ $approval->actor?->name }}</td>
-                                        <td class="py-2 pr-4 text-gray-900">{{ $approval->action->label() }}</td>
-                                        <td class="py-2 pr-4 text-gray-600">
-                                            {{ \App\Enums\LetterStatus::tryFrom($approval->from_status)?->label() ?? $approval->from_status }}
-                                            &rarr;
-                                            {{ \App\Enums\LetterStatus::tryFrom($approval->to_status)?->label() ?? $approval->to_status }}
-                                        </td>
-                                        <td class="py-2 text-gray-600">{{ $approval->note ?? '-' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
                     </div>
-                @endif
+
+                    <ol class="ml-2 mt-5 border-l border-line">
+                        @foreach($approvalSteps as $step)
+                            <li class="relative pb-5 pl-6 last:pb-0">
+                                <span class="absolute -left-[7px] top-1 h-3.5 w-3.5 rounded-full border-2 {{ $step['state'] === 'done' ? 'border-brand bg-brand' : ($step['state'] === 'current' ? 'border-brand bg-surface' : 'border-line bg-surface') }}"></span>
+                                <p class="text-sm font-medium text-ink">{{ $step['label'] }}</p>
+                                @if($step['actorName'])
+                                    <p class="mt-0.5 text-sm text-muted">{{ $step['actorName'] }}, {{ $step['actionLabel'] }}</p>
+                                    <p class="text-xs text-muted">{{ $step['at']?->translatedFormat('d F Y H:i') }}</p>
+                                    @if($step['note'])
+                                        <p class="mt-1 text-sm text-ink">Catatan: {{ $step['note'] }}</p>
+                                    @endif
+                                @elseif($step['state'] === 'current')
+                                    <p class="mt-0.5 text-sm text-muted">Sedang menunggu tindakan.</p>
+                                @else
+                                    <p class="mt-0.5 text-sm text-muted">Belum ada tindakan.</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    <dl class="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+                        <div class="flex justify-between gap-4"><dt class="text-muted">Nomor surat</dt><dd class="font-medium text-ink">{{ $letter->letter_number ?? 'Belum diterbitkan' }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">Pengaju</dt><dd class="text-ink">{{ $letter->creator?->name }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">Diajukan</dt><dd class="text-ink">{{ $letter->submitted_at?->translatedFormat('d F Y H:i') ?? '-' }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">Disetujui oleh</dt><dd class="text-ink">{{ $letter->approver?->name ?? '-' }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-muted">Dicetak</dt><dd class="text-ink">{{ $letter->printed_at?->translatedFormat('d F Y H:i') ?? '-' }}</dd></div>
+                    </dl>
+                </section>
+
+                @can('submit', $letter)
+                    <section class="rounded border border-line bg-surface p-5 sm:p-6">
+                        <h3 class="text-base font-semibold text-ink">{{ $letter->status->value === 'revisi' ? 'Ajukan ulang' : 'Ajukan surat' }}</h3>
+                        <p class="mt-1 text-sm text-muted">
+                            @if($letter->organization?->isOsis())
+                                Surat OSIS diajukan ke Pembina OSIS terlebih dahulu.
+                            @else
+                                Surat ekskul diajukan langsung ke Waka Kesiswaan.
+                            @endif
+                        </p>
+                        <form method="POST" action="{{ route('letters.submit', $letter) }}" class="mt-4" onsubmit="return confirm('Ajukan surat ini? Pastikan isi surat sudah benar.');">
+                            @csrf
+                            <x-primary-button>{{ $letter->status->value === 'revisi' ? 'Ajukan ulang' : 'Ajukan surat' }}</x-primary-button>
+                        </form>
+                    </section>
+                @endcan
+
+                @can('reviewPembina', $letter)
+                    <section class="space-y-5 rounded border border-line bg-surface p-5 sm:p-6">
+                        <h3 class="text-base font-semibold text-ink">Pembina OSIS</h3>
+                        <form method="POST" action="{{ route('letters.forward', $letter) }}" class="space-y-3">
+                            @csrf
+                            <div>
+                                <x-input-label for="forward_note" value="Catatan (opsional)" />
+                                <textarea id="forward_note" name="note" rows="2" class="mt-1 block w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">{{ old('note') }}</textarea>
+                            </div>
+                            <x-primary-button>Teruskan ke Waka</x-primary-button>
+                        </form>
+                        @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => null])
+                    </section>
+                @endcan
+
+                @can('reviewWaka', $letter)
+                    <section class="space-y-5 rounded border border-line bg-surface p-5 sm:p-6">
+                        <h3 class="text-base font-semibold text-ink">Waka Kesiswaan</h3>
+                        @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => route('letters.approve', $letter), 'approveLabel' => $letter->letterType?->requires_principal ? 'Setujui dan teruskan ke Kepala Sekolah' : 'Setujui'])
+                    </section>
+                @endcan
+
+                @can('reviewKepsek', $letter)
+                    <section class="space-y-5 rounded border border-line bg-surface p-5 sm:p-6">
+                        <h3 class="text-base font-semibold text-ink">Kepala Sekolah</h3>
+                        @include('letters.partials.review-actions', ['letter' => $letter, 'approveRoute' => route('letters.approve', $letter), 'approveLabel' => 'Setujui'])
+                    </section>
+                @endcan
             </div>
         </div>
+
+        {{-- Riwayat lengkap --}}
+        <section class="mt-6 rounded border border-line bg-surface p-5 sm:p-6" aria-label="Riwayat persetujuan">
+            <h3 class="text-base font-semibold text-ink">Riwayat persetujuan</h3>
+            @if($letter->approvals->isEmpty())
+                <p class="mt-3 text-sm text-muted">Belum ada riwayat. Riwayat akan tercatat setiap surat diajukan atau ditinjau.</p>
+            @else
+                <div class="mt-4 overflow-x-auto">
+                    <table class="data-table min-w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-line text-left text-[13px] text-muted">
+                                <th class="py-2 pr-4 font-medium">Waktu</th>
+                                <th class="py-2 pr-4 font-medium">Oleh</th>
+                                <th class="py-2 pr-4 font-medium">Aksi</th>
+                                <th class="py-2 pr-4 font-medium">Perubahan status</th>
+                                <th class="py-2 font-medium">Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                            @foreach($letter->approvals as $approval)
+                                <tr class="hover:bg-[#F7F8F6]">
+                                    <td class="py-3 pr-4 text-muted">{{ $approval->created_at?->translatedFormat('d F Y H:i') }}</td>
+                                    <td class="py-3 pr-4 font-medium text-ink">{{ $approval->actor?->name }}</td>
+                                    <td class="py-3 pr-4 text-ink">{{ $approval->action->label() }}</td>
+                                    <td class="py-3 pr-4 text-muted">
+                                        {{ \App\Enums\LetterStatus::tryFrom($approval->from_status)?->label() ?? $approval->from_status }}
+                                        menjadi
+                                        {{ \App\Enums\LetterStatus::tryFrom($approval->to_status)?->label() ?? $approval->to_status }}
+                                    </td>
+                                    <td class="py-3 text-muted">{{ $approval->note ?? '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </div>
 </x-app-layout>

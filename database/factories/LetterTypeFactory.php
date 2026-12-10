@@ -22,6 +22,7 @@ class LetterTypeFactory extends Factory
             'template_view' => null,
             'form_schema' => null,
             'is_active' => true,
+            'requires_principal' => false,
         ];
     }
 }

@@ -53,7 +53,8 @@ class LetterPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(UserRole::Osis, UserRole::PembinaEkskul);
+        return $user->isActive()
+            && $user->hasRole(UserRole::Osis, UserRole::PembinaEkskul);
     }
 
     /**
@@ -63,7 +64,7 @@ class LetterPolicy
      */
     public function createForOrganization(User $user, Organization $organization): bool
     {
-        if (! $organization->is_active) {
+        if (! $user->isActive() || ! $organization->is_active) {
             return false;
         }
 

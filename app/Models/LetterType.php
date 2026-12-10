@@ -19,6 +19,7 @@ class LetterType extends Model
         'template_view',
         'form_schema',
         'is_active',
+        'requires_principal',
     ];
 
     /** @return array<string, string> */
@@ -27,6 +28,7 @@ class LetterType extends Model
         return [
             'form_schema' => 'array',
             'is_active' => 'boolean',
+            'requires_principal' => 'boolean',
         ];
     }
 

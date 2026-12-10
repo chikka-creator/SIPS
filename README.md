@@ -5,8 +5,10 @@ oleh OSIS dan ekstrakurikuler. Pengaju mengirim surat lewat website, surat
 melewati jalur persetujuan sesuai asalnya, dan Waka Kesiswaan memberi ACC
 final lalu mencetak surat yang disetujui.
 
-**Status: Fase 1 (Fondasi) selesai.** Fase berikutnya (surat & alur inti)
-menunggu konfirmasi pemilik proyek — lihat bagian [Status & Fase](#status--fase).
+**Status: Fase 1 (Fondasi) dan Fase 2 (surat & alur inti mode form) selesai.**
+Fase 3 (penomoran & cetak PDF) menunggu konfirmasi pemilik proyek — lihat
+bagian [Status & Fase](#status--fase). Brief lengkap yang sudah konsisten
+dengan keputusan di bawah ada di [`agent.md`](agent.md).
 
 ## Keputusan yang sudah dikonfirmasi pemilik proyek
 
@@ -15,7 +17,9 @@ menunggu konfirmasi pemilik proyek — lihat bagian [Status & Fase](#status--fas
 | Format nomor surat | Default brief §6: `{urut}/{kode_jenis}/{kode_org}/{bulan_romawi}/{tahun}` (contoh `012/IZN/OSIS/XII/2026`), dapat diubah lewat `settings` | Dipakai `LetterNumberService` pada Fase 3 |
 | Akun `admin` | Terpisah dari Waka. Admin mengelola akun/organisasi/jenis surat/pengaturan, **tidak** ikut menyetujui surat | Sudah tercermin di `LetterPolicy` (admin bisa melihat semua surat, tidak bisa review) |
 | Revisi surat OSIS | Kembali ke Pembina OSIS dulu, lalu ke Waka (ulang dari awal jalur) | Dipakai `LetterWorkflowService` pada Fase 2 |
-| Persetujuan Kepala Sekolah | **Perlu** — ditambahkan sebagai langkah setelah Waka | Menyimpang dari brief §4.2 awal: ada role `kepala_sekolah`, status `diajukan_ke_kepsek`, `current_step = kepsek`, dan setting `kepsek_name` / `kepsek_nip` / `kepsek_signature_path`. Cakupan pastinya (semua surat ekskul saja, atau semua surat) **perlu dikonfirmasi sebelum Fase 2** |
+| Persetujuan Kepala Sekolah | **Hanya untuk jenis surat tertentu**: flag `letter_types.requires_principal` (default `false`). Bila `true`, ACC Waka → status `diajukan_ke_kepsek` (role `kepala_sekolah`, `current_step = kepsek`), ACC Kepala Sekolah = final; bila `false`, ACC Waka langsung final | Nilai awal seeder: `IZN` & `DANA` = true; `DISP` & `UND` = false. Admin dapat mengubah lewat CRUD jenis surat (Fase 5) |
+| Kop & tanda tangan | **Placeholder** dulu (`resources/placeholders/`, disalin seeder ke disk public); admin/waka mengunggah file asli lewat halaman **Pengaturan** (`/pengaturan`) | Setting `kop_surat_path`, `waka_signature_path`, `kepsek_signature_path`; seeder `firstOrCreate` agar unggahan admin tidak tertimpa |
+| Login | **Email atau username** — kolom `users.username` (unik, nullable) ditambahkan | Field form tetap bernama `email` (validasi string); akun demo/factory/admin selalu punya username |
 | Versi Laravel | **Laravel 12** (bukan 11 seperti brief §2) | Laravel 11.x terakhir terblokir advisory keamanan Composer `PKSA-7567-ypy7-f3yn` dan sudah EOL; Laravel 12 adalah versi yang didukung. API Breeze/Blade yang dipakai tidak berubah |
 | Registrasi akun | Registrasi publik **dinonaktifkan** (`/register` → 404) | SIPS sistem internal: akun dibuat admin sekolah (menu admin pada Fase 5). Pengguna nonaktif ditolak saat login dan oleh Policy |
 
@@ -23,19 +27,18 @@ menunggu konfirmasi pemilik proyek — lihat bagian [Status & Fase](#status--fas
 
 | Fase | Isi | Status |
 |---|---|---|
-| 1 — Fondasi | Laravel + Breeze + Tailwind, migration + model + seeder, role & Policy, layout dashboard per role | ✅ Selesai (sesi ini) |
-| 2 — Surat & alur inti (mode form) | CRUD surat, `LetterWorkflowService`, review pembina OSIS / Waka / Kepala Sekolah, riwayat persetujuan, notifikasi in-app | ⏳ Menunggu konfirmasi |
-| 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ⏳ |
+| 1 — Fondasi | Laravel + Breeze + Tailwind, migration + model + seeder, role & Policy, layout dashboard per role | ✅ Selesai |
+| 2 — Surat & alur inti (mode form) | CRUD surat, `LetterWorkflowService` (termasuk cabang kondisional Kepala Sekolah via `requires_principal`), review pembina OSIS / Waka / Kepala Sekolah, riwayat persetujuan, notifikasi in-app, pratinjau template | ✅ Selesai |
+| 3 — Penomoran & cetak | `LetterNumberService`, template surat + kop, PDF dengan tanda tangan, tombol cetak/tandai dicetak | ⏳ Menunggu konfirmasi |
 | 4 — Mode upload | Upload + validasi, unduh ber-otorisasi, lampiran | ⏳ |
 | 5 — Admin & pelengkap | CRUD user/organisasi/jenis surat, pengaturan, arsip + pencarian/filter | ⏳ |
 | 6 — Hardening | Test lanjutan, rate limit login, backup DB, panduan deploy, dokumentasi pengguna | ⏳ |
 
-Pertanyaan terbuka yang tersisa (brief §13): format nomor asli sekolah
-(sementara memakai default di atas), siapa menyediakan file kop surat &
-tanda tangan Waka/Kepala Sekolah (Fase 3), dan cakupan persetujuan Kepala
-Sekolah (sebelum Fase 2).
+Pertanyaan terbuka yang tersisa bersifat operasional, bukan penghalang coding:
+file kop/tanda tangan asli diunggah admin lewat halaman Pengaturan, dan format
+nomor dapat diubah di tempat yang sama bila ternyata berbeda dari default.
 
-## Yang sudah ada di Fase 1
+## Yang sudah ada (Fase 1 + Fase 2)
 
 - **Stack**: Laravel 12, PHP 8.3, Laravel Breeze (Blade) + Tailwind CSS +
   Alpine.js, MySQL 8 (Laragon), PHPUnit.
@@ -63,6 +66,19 @@ Sekolah (sebelum Fase 2).
 - **Seeder** (`database/seeders`): organisasi contoh (OSIS, Ekskul Basket,
   IT Club), 1 akun demo per role, 4 jenis surat awal, dan pengaturan
   sekolah. Semua idempoten (`updateOrCreate`).
+- **Surat mode form (Fase 2)**: buat draft → pratinjau template → ajukan →
+  review berjenjang. `LetterWorkflowService` adalah satu-satunya tempat
+  transisi status: transaksi + row lock + log `letter_approvals` +
+  notifikasi in-app. ACC Waka pada jenis surat `requires_principal`
+  diteruskan ke Kepala Sekolah; selain itu ACC Waka final. Revisi dari
+  peninjau mana pun kembali ke pembuat, pengajuan ulang mengulang dari
+  awal jalur (riwayat dipertahankan). Halaman: daftar surat (filter status
+  & pencarian), detail dengan panel aksi sesuai role, riwayat, pratinjau,
+  dan `/notifications`.
+- **Halaman Pengaturan** (`/pengaturan`, role admin & waka): identitas
+  sekolah, format nomor, nama/NIP Waka & Kepala Sekolah, dan unggah kop
+  surat / tanda tangan Waka / tanda tangan Kepala Sekolah (placeholder
+  sampai file asli diunggah).
 
 ## Menjalankan secara lokal (Laragon)
 
@@ -80,6 +96,7 @@ npm run build
 # 3. Buat database MySQL kosong bernama sips_smkn1, lalu:
 php artisan key:generate
 php artisan migrate:fresh --seed
+php artisan storage:link   # agar gambar placeholder/kop bisa ditampilkan
 
 # 4. Jalankan
 php artisan serve
@@ -96,14 +113,16 @@ php artisan serve
 Password diambil dari env `SEED_DEMO_PASSWORD`; bila kosong, seeder memakai
 `password` dan mencetak peringatan ke console. **Jangan** dipakai di produksi.
 
-| Email | Role | Organisasi |
-|---|---|---|
-| `osis@sips.test` | OSIS (pengurus) | OSIS |
-| `pembina.osis@sips.test` | Pembina OSIS | OSIS |
-| `pembina.ekskul@sips.test` | Pembina Ekskul | Ekskul Basket, IT Club |
-| `waka@sips.test` | Waka Kesiswaan | — |
-| `kepsek@sips.test` | Kepala Sekolah | — |
-| `admin@sips.test` | Admin | — |
+| Email | Username | Role | Organisasi |
+|---|---|---|---|
+| `osis@sips.test` | `osis` | OSIS (pengurus) | OSIS |
+| `pembina.osis@sips.test` | `pembina.osis` | Pembina OSIS | OSIS |
+| `pembina.ekskul@sips.test` | `pembina.ekskul` | Pembina Ekskul | Ekskul Basket, IT Club |
+| `waka@sips.test` | `waka` | Waka Kesiswaan | — |
+| `kepsek@sips.test` | `kepsek` | Kepala Sekolah | — |
+| `admin@sips.test` | `admin` | Admin | — |
+
+Login menerima email **atau** username pada kolom yang sama.
 
 ## Test
 
@@ -116,7 +135,15 @@ Mencakup test Breeze bawaan (auth/profil) plus:
 - `tests/Feature/AuthorizationTest.php` — visibilitas per role (termasuk
   "OSIS tidak bisa membuka surat ekskul"), aturan buat/edit surat,
   permission review per status & role, user nonaktif tidak bisa login,
-  registrasi publik nonaktif.
+  login dengan username, username unik, registrasi publik nonaktif.
+- `tests/Feature/WorkflowTest.php` — CRUD surat mode form + pratinjau,
+  seluruh transisi status (submit jalur OSIS/ekskul, forward, ACC final
+  Waka, ACC Waka → Kepala Sekolah bila `requires_principal`, ACC final
+  Kepala Sekolah, revisi wajib catatan, tolak, pengajuan ulang dari awal
+  jalur dengan riwayat utuh), penolakan transisi oleh role yang salah.
+- `tests/Feature/SettingsTest.php` — halaman Pengaturan hanya admin/waka,
+  ubah teks, unggah kop/tanda tangan (dan penolakan non-gambar), default
+  placeholder.
 - `tests/Feature/DashboardTest.php` — dashboard tampil untuk semua role,
   surat terbaru yang terlihat sesuai hak akses.
 - `tests/Feature/SeederTest.php` — data demo per role & idempotensi seeder.

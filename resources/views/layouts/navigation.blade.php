@@ -15,10 +15,23 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Dashboard
                     </x-nav-link>
+                    <x-nav-link :href="route('letters.index')" :active="request()->routeIs('letters.*')">
+                        Surat
+                    </x-nav-link>
+                    <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                        Notifikasi
+                        @if(Auth::user()->unreadNotifications()->count() > 0)
+                            <span class="ms-1 inline-flex items-center rounded-full bg-red-600 px-2 py-0.5 text-xs font-medium text-white">{{ Auth::user()->unreadNotifications()->count() }}</span>
+                        @endif
+                    </x-nav-link>
+                    @if(Auth::user()->can('update', \App\Models\Setting::class))
+                        <x-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">
+                            Pengaturan
+                        </x-nav-link>
+                    @endif
                     <x-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
                         Profil
                     </x-nav-link>
-                    <span class="hidden items-center text-sm text-gray-400 lg:inline-flex" title="Pembuatan surat tersedia pada Fase 2">Surat <span class="ms-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">Fase 2</span></span>
                 </div>
             </div>
 
@@ -75,6 +88,17 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 Dashboard
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('letters.index')" :active="request()->routeIs('letters.*')">
+                Surat
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                Notifikasi
+            </x-responsive-nav-link>
+            @if(Auth::user()->can('update', \App\Models\Setting::class))
+                <x-responsive-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">
+                    Pengaturan
+                </x-responsive-nav-link>
+            @endif
             <x-responsive-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
                 Profil
             </x-responsive-nav-link>

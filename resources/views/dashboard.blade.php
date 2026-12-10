@@ -53,7 +53,7 @@
 
                     @if($recentLetters->isEmpty())
                         <p class="mt-3 text-sm text-gray-600">
-                            Belum ada surat. Pembuatan dan pengajuan surat tersedia pada Fase 2 pengembangan.
+                            Belum ada surat yang dapat Anda lihat.
                         </p>
                     @else
                         <div class="mt-4 overflow-x-auto">
@@ -70,7 +70,7 @@
                                 <tbody class="divide-y divide-gray-100">
                                     @foreach($recentLetters as $letter)
                                         <tr>
-                                            <td class="py-2 pr-4 font-medium text-gray-900">{{ $letter->title }}</td>
+                                            <td class="py-2 pr-4 font-medium text-gray-900"><a href="{{ route('letters.show', $letter) }}" class="text-indigo-700 hover:underline">{{ $letter->title }}</a></td>
                                             <td class="py-2 pr-4 text-gray-600">{{ $letter->organization?->name }}</td>
                                             <td class="py-2 pr-4 text-gray-600">{{ $letter->letterType?->name }}</td>
                                             <td class="py-2 pr-4">

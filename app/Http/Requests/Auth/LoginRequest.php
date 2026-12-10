@@ -33,8 +33,11 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Field "email" menerima alamat email ATAU username (keputusan
+        // pemilik proyek). Nama field dipertahankan "email" agar tidak
+        // memecah form/test bawaan Breeze.
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -48,7 +51,13 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $identifier = trim((string) $this->input('email'));
+        $user = User::query()
+            ->where('email', $identifier)
+            ->orWhere('username', $identifier)
+            ->first();
+
+        if (! $user || ! Auth::attempt(['email' => $user->email, 'password' => $this->input('password')], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -105,7 +114,7 @@ class LoginRequest extends FormRequest
         $email = $this->input('email');
 
         $user = is_string($email) && $email !== ''
-            ? Auth::getProvider()->retrieveByCredentials(['email' => $email])
+            ? User::query()->where('email', $email)->orWhere('username', $email)->first()
             : null;
 
         return $this->throttleKey = $user

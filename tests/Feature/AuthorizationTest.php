@@ -8,6 +8,7 @@ use App\Models\Letter;
 use App\Models\Organization;
 use App\Models\User;
 use App\Policies\LetterPolicy;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -199,6 +200,45 @@ class AuthorizationTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_user_can_login_with_username_instead_of_email(): void
+    {
+        User::factory()->osis()->create([
+            'email' => 'login.username@sips.test',
+            'username' => 'pengurus.osis',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'pengurus.osis',
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_user_can_still_login_with_email(): void
+    {
+        User::factory()->osis()->create([
+            'email' => 'tetap.email@sips.test',
+            'username' => 'tetapemail',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'tetap.email@sips.test',
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_username_must_be_unique(): void
+    {
+        User::factory()->create(['username' => 'sama']);
+
+        $this->expectException(QueryException::class);
+
+        User::factory()->create(['username' => 'sama']);
     }
 
     public function test_public_registration_is_disabled(): void

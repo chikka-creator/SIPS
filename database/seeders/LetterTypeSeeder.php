@@ -15,6 +15,7 @@ class LetterTypeSeeder extends Seeder
             [
                 'name' => 'Surat Izin Kegiatan',
                 'code' => 'IZN',
+                'requires_principal' => true,
                 'template_view' => 'letters.templates.izin-kegiatan',
                 'form_schema' => [
                     ['name' => 'description', 'label' => 'Deskripsi / Tujuan Kegiatan', 'type' => 'textarea'],
@@ -25,6 +26,7 @@ class LetterTypeSeeder extends Seeder
             [
                 'name' => 'Surat Permohonan Dana / Peminjaman Fasilitas',
                 'code' => 'DANA',
+                'requires_principal' => true,
                 'template_view' => 'letters.templates.permohonan-dana',
                 'form_schema' => [
                     ['name' => 'description', 'label' => 'Deskripsi Kebutuhan', 'type' => 'textarea'],
@@ -35,6 +37,7 @@ class LetterTypeSeeder extends Seeder
             [
                 'name' => 'Surat Dispensasi Siswa',
                 'code' => 'DISP',
+                'requires_principal' => false,
                 'template_view' => 'letters.templates.dispensasi-siswa',
                 'form_schema' => [
                     ['name' => 'description', 'label' => 'Alasan Dispensasi', 'type' => 'textarea'],
@@ -45,6 +48,7 @@ class LetterTypeSeeder extends Seeder
             [
                 'name' => 'Surat Undangan / Pemberitahuan',
                 'code' => 'UND',
+                'requires_principal' => false,
                 'template_view' => 'letters.templates.undangan-pemberitahuan',
                 'form_schema' => [
                     ['name' => 'description', 'label' => 'Isi Pemberitahuan / Undangan', 'type' => 'textarea'],

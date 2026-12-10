@@ -28,6 +28,13 @@ class SeederTest extends TestCase
 
         $this->assertSame(3, Organization::query()->count());
         $this->assertSame(4, LetterType::query()->count());
+
+        // Semua akun demo punya username untuk login alternatif.
+        $this->assertSame(0, User::query()->whereNull('username')->count());
+
+        // Jenis surat berflag Kepala Sekolah: Izin Kegiatan & Permohonan Dana.
+        $this->assertSame(2, LetterType::query()->where('requires_principal', true)->count());
+        $this->assertSame('settings/kop-surat-placeholder.png', Setting::getValue('kop_surat_path'));
         $this->assertSame('SMKN 1 Surabaya', Setting::getValue('school_name'));
         $this->assertSame(
             '{urut}/{kode_jenis}/{kode_org}/{bulan_romawi}/{tahun}',

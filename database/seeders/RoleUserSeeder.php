@@ -27,6 +27,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Pengurus OSIS (Demo)',
                 'email' => 'osis@sips.test',
+                'username' => 'osis',
                 'role' => UserRole::Osis,
                 'nip' => null,
                 'phone' => null,
@@ -34,6 +35,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Pembina OSIS (Demo)',
                 'email' => 'pembina.osis@sips.test',
+                'username' => 'pembina.osis',
                 'role' => UserRole::PembinaOsis,
                 'nip' => '197001011990011001',
                 'phone' => null,
@@ -41,6 +43,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Pembina Ekskul (Demo)',
                 'email' => 'pembina.ekskul@sips.test',
+                'username' => 'pembina.ekskul',
                 'role' => UserRole::PembinaEkskul,
                 'nip' => '197502022000122002',
                 'phone' => null,
@@ -48,6 +51,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Waka Kesiswaan (Demo)',
                 'email' => 'waka@sips.test',
+                'username' => 'waka',
                 'role' => UserRole::WakaKesiswaan,
                 'nip' => '196803031995032003',
                 'phone' => null,
@@ -55,6 +59,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Kepala Sekolah (Demo)',
                 'email' => 'kepsek@sips.test',
+                'username' => 'kepsek',
                 'role' => UserRole::KepalaSekolah,
                 'nip' => '196501011990031001',
                 'phone' => null,
@@ -62,6 +67,7 @@ class RoleUserSeeder extends Seeder
             [
                 'name' => 'Admin (Demo)',
                 'email' => 'admin@sips.test',
+                'username' => 'admin',
                 'role' => UserRole::Admin,
                 'nip' => null,
                 'phone' => null,
@@ -75,6 +81,7 @@ class RoleUserSeeder extends Seeder
                 ['email' => $data['email']],
                 [
                     'name' => $data['name'],
+                    'username' => $data['username'] ?? null,
                     'role' => $data['role'],
                     'nip' => $data['nip'],
                     'phone' => $data['phone'],

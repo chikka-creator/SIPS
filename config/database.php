@@ -97,6 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Neon (Vercel): libpq lama di runtime serverless tidak mengirim
+            // SNI, sehingga endpoint diteruskan lewat DSN oleh
+            // App\Database\Connectors\PostgresConnector.
+            // DB_NEON_ENDPOINT diisi hanya di production Vercel.
+            'neon_endpoint' => env('DB_NEON_ENDPOINT'),
+            'options' => [],
         ],
 
         'sqlsrv' => [

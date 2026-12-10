@@ -1,7 +1,8 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": null,
-    "installCommand": "composer install --no-dev --optimize-autoloader --no-interaction && npm ci",
+    "outputDirectory": "public",
+    "installCommand": "npm ci",
     "buildCommand": "npm run build",
     "functions": {
         "api/index.php": {

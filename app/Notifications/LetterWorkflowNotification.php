@@ -9,11 +9,18 @@ class LetterWorkflowNotification extends Notification
 {
     use Queueable;
 
+    /**
+     * Payload hanya menyimpan letter_id + event + teks pesan.
+     * URL TIDAK disimpan: tautan dibuat saat render/controller dengan
+     * route('letters.show', ...) agar tidak rusak oleh perubahan
+     * APP_URL/host/port (penyebab bug 404 notifikasi seed).
+     */
     public function __construct(
         public int $letterId,
         public string $letterTitle,
         public string $message,
         public string $status,
+        public string $event = 'updated',
     ) {}
 
     /**
@@ -34,7 +41,7 @@ class LetterWorkflowNotification extends Notification
             'title' => $this->letterTitle,
             'message' => $this->message,
             'status' => $this->status,
-            'url' => route('letters.show', $this->letterId),
+            'event' => $this->event,
         ];
     }
 }

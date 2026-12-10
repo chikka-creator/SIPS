@@ -28,7 +28,9 @@
                                     <p class="mt-1 text-xs text-muted">{{ $notification->created_at?->translatedFormat('d F Y H:i') }}</p>
                                 </div>
                             </div>
-                            @if($notification->read_at)
+                            @if(!($accessibleLetterIds ?? collect())->contains($notification->data['letter_id'] ?? null))
+                                <span class="shrink-0 text-xs text-muted">Surat ini sudah dihapus atau Anda tidak punya akses.</span>
+                            @elseif($notification->read_at)
                                 <span class="shrink-0 text-xs text-muted">Sudah dibaca</span>
                             @else
                                 <form method="POST" action="{{ route('notifications.read', $notification->id) }}" class="shrink-0">

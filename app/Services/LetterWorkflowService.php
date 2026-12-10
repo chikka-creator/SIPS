@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\ApprovalAction;
 use App\Enums\LetterStatus;
 use App\Enums\LetterStep;
-use App\Enums\OrganizationPosition;
 use App\Enums\UserRole;
 use App\Models\Letter;
 use App\Models\User;
@@ -56,7 +55,7 @@ class LetterWorkflowService
 
             $recipients = $isOsis ? $this->pembinaOsisRecipients($letter) : $this->roleUsers(UserRole::WakaKesiswaan);
             $stepLabel = $isOsis ? 'Pembina OSIS' : 'Waka Kesiswaan';
-            $this->notify($actor, $recipients, $letter, "Surat {$letter->title} diajukan ke {$stepLabel} untuk ditinjau.");
+            $this->notify($actor, $recipients, $letter, "Surat {$letter->title} diajukan ke {$stepLabel} untuk ditinjau.", $action === ApprovalAction::Resubmit ? 'resubmitted' : 'submitted');
 
             return $letter->refresh();
         });
@@ -78,7 +77,7 @@ class LetterWorkflowService
             ]);
 
             $this->log($actor, $letter, ApprovalAction::Forward, $from, $to, $note);
-            $this->notify($actor, $this->roleUsers(UserRole::WakaKesiswaan), $letter, "Surat {$letter->title} diteruskan Pembina OSIS ke Waka Kesiswaan.");
+            $this->notify($actor, $this->roleUsers(UserRole::WakaKesiswaan), $letter, "Surat {$letter->title} diteruskan Pembina OSIS ke Waka Kesiswaan.", 'forwarded');
 
             return $letter->refresh();
         });
@@ -108,7 +107,7 @@ class LetterWorkflowService
                     ]);
 
                     $this->log($actor, $letter, ApprovalAction::Forward, $from, $to, $note);
-                    $this->notify($actor, $this->roleUsers(UserRole::KepalaSekolah), $letter, "Surat {$letter->title} telah di-ACC Waka Kesiswaan dan diteruskan ke Kepala Sekolah.");
+                    $this->notify($actor, $this->roleUsers(UserRole::KepalaSekolah), $letter, "Surat {$letter->title} telah disetujui Waka Kesiswaan dan diteruskan ke Kepala Sekolah.", 'forwarded_to_kepsek');
 
                     return $letter->refresh();
                 }
@@ -134,7 +133,7 @@ class LetterWorkflowService
             ]);
 
             $this->log($actor, $letter, ApprovalAction::Approve, $from, $to, $note);
-            $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah disetujui (ACC).");
+            $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah disetujui.", 'approved');
 
             return $letter->refresh();
         });
@@ -161,7 +160,7 @@ class LetterWorkflowService
             ]);
 
             $this->log($actor, $letter, ApprovalAction::Print, $from, $to, null);
-            $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah dicetak oleh Waka Kesiswaan.");
+            $this->notifyCreator($actor, $letter, "Surat {$letter->title} telah dicetak oleh Waka Kesiswaan.", 'printed');
 
             return $letter->refresh();
         });
@@ -213,7 +212,7 @@ class LetterWorkflowService
             $this->log($actor, $letter, $action, $from, $to, trim((string) $note));
 
             $verb = $action === ApprovalAction::Revise ? 'diminta revisi' : 'ditolak';
-            $this->notifyCreator($actor, $letter, "Surat {$letter->title} {$verb}. Catatan: ".trim((string) $note));
+            $this->notifyCreator($actor, $letter, "Surat {$letter->title} {$verb}. Catatan: ".trim((string) $note), $action === ApprovalAction::Revise ? 'revised' : 'rejected');
 
             return $letter->refresh();
         });
@@ -252,7 +251,7 @@ class LetterWorkflowService
     }
 
     /** @param Collection<int, User>|iterable<User> $recipients */
-    private function notify(User $actor, iterable $recipients, Letter $letter, string $message): void
+    private function notify(User $actor, iterable $recipients, Letter $letter, string $message, string $event = 'updated'): void
     {
         foreach ($recipients as $recipient) {
             if ($recipient->id === $actor->id) {
@@ -264,16 +263,17 @@ class LetterWorkflowService
                 letterTitle: $letter->title,
                 message: $message,
                 status: $letter->status->value,
+                event: $event,
             ));
         }
     }
 
-    private function notifyCreator(User $actor, Letter $letter, string $message): void
+    private function notifyCreator(User $actor, Letter $letter, string $message, string $event = 'updated'): void
     {
         $creator = $letter->creator;
 
         if ($creator) {
-            $this->notify($actor, [$creator], $letter, $message);
+            $this->notify($actor, [$creator], $letter, $message, $event);
         }
     }
 
@@ -289,14 +289,15 @@ class LetterWorkflowService
     /** @return Collection<int, User> */
     private function pembinaOsisRecipients(Letter $letter): Collection
     {
-        $recipients = User::query()
-            ->where('role', UserRole::PembinaOsis->value)
-            ->where('is_active', true)
-            ->whereHas('organizations', function ($query) use ($letter) {
-                $query->where('organizations.id', $letter->organization_id)
-                    ->wherePivot('position', OrganizationPosition::Pembina->value);
-            })
-            ->get();
+        // Lewat relasi pembina() organisasi — wherePivot di dalam
+        // whereHas callback tidak memiliki konteks relasi dan
+        // menghasilkan SQL yang salah di MySQL.
+        $recipients = $letter->organization
+            ? $letter->organization->pembina()
+                ->where('role', UserRole::PembinaOsis->value)
+                ->where('is_active', true)
+                ->get()
+            : new Collection;
 
         // Fallback: bila organisasi OSIS belum punya pembina tertaut,
         // tetap beri tahu semua Pembina OSIS aktif.

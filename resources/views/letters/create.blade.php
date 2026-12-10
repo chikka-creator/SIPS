@@ -21,6 +21,7 @@
                 person_in_charge: @js(old('content.person_in_charge', $letter->content['person_in_charge'] ?? '')),
              }" class="grid items-start gap-6 lg:grid-cols-[minmax(0,720px)_minmax(0,1fr)]">
             <form method="POST" action="{{ route('letters.store') }}" enctype="multipart/form-data" class="min-w-0">
+                @csrf
                 <div class="rounded border border-line bg-surface p-5 sm:p-6">
                     @include('letters._form')
                 </div>

@@ -81,7 +81,7 @@ class SampleLetterSeeder extends Seeder
         ], [
             [$osis, ApprovalAction::Submit, LetterStatus::Draft, LetterStatus::DiajukanKePembina, null, $now->copy()->subDays(3)],
             [$pembinaOsis, ApprovalAction::Forward, LetterStatus::DiajukanKePembina, LetterStatus::DiajukanKeWaka, 'Rundown dan daftar penampil sudah diperiksa.', $now->copy()->subDays(2)],
-        ], [$waka]);
+        ], [[$waka, 'Surat "Pensi Akhir Tahun" diajukan ke Waka Kesiswaan untuk ditinjau.', 'forwarded']]);
 
         // 2) Lomba Robotik — IT Club, menunggu Waka (langsung dari pembina ekskul)
         $this->makeLetter([
@@ -102,7 +102,7 @@ class SampleLetterSeeder extends Seeder
             'submitted_at' => $now->copy()->subDays(5),
         ], [
             [$pembinaEkskul, ApprovalAction::Submit, LetterStatus::Draft, LetterStatus::DiajukanKeWaka, null, $now->copy()->subDays(5)],
-        ], [$waka]);
+        ], [[$waka, 'Surat "Lomba Robotik Tingkat Kota" diajukan ke Waka Kesiswaan untuk ditinjau.', 'submitted']]);
 
         // 3) Latihan Gabungan Basket — draft
         $this->makeLetter([
@@ -139,7 +139,7 @@ class SampleLetterSeeder extends Seeder
         ], [
             [$osis, ApprovalAction::Submit, LetterStatus::Draft, LetterStatus::DiajukanKePembina, null, $now->copy()->subDays(6)],
             [$pembinaOsis, ApprovalAction::Revise, LetterStatus::DiajukanKePembina, LetterStatus::Revisi, 'Lengkapi daftar penerima dan surat keterangan dari kelurahan.', $now->copy()->subDays(4)],
-        ], [$osis]);
+        ], [[$osis, 'Surat "Bakti Sosial OSIS" diminta revisi. Catatan: Lengkapi daftar penerima dan surat keterangan dari kelurahan.', 'revised']]);
 
         // 5) Pelatihan Dasar Pemrograman — disetujui Waka (UND: tanpa Kepsek)
         $pelatihan = $this->makeLetter([
@@ -186,7 +186,7 @@ class SampleLetterSeeder extends Seeder
         ], [
             [$pembinaEkskul, ApprovalAction::Submit, LetterStatus::Draft, LetterStatus::DiajukanKeWaka, null, $now->copy()->subDays(9)],
             [$waka, ApprovalAction::Forward, LetterStatus::DiajukanKeWaka, LetterStatus::DiajukanKeKepsek, 'Kebutuhan sudah diverifikasi, diteruskan ke Kepala Sekolah.', $now->copy()->subDays(7)],
-        ], [$kepsek]);
+        ], [[$kepsek, 'Surat "Permohonan Dana Peralatan Basket" telah disetujui Waka Kesiswaan dan diteruskan ke Kepala Sekolah.', 'forwarded_to_kepsek']]);
 
         // 7) Dispensasi Lomba Robotik — sudah dicetak
         $dispensasiLetter = $this->makeLetter([
@@ -238,13 +238,13 @@ class SampleLetterSeeder extends Seeder
             [$osis, ApprovalAction::Submit, LetterStatus::Draft, LetterStatus::DiajukanKePembina, null, $now->copy()->subDays(14)],
             [$pembinaOsis, ApprovalAction::Forward, LetterStatus::DiajukanKePembina, LetterStatus::DiajukanKeWaka, null, $now->copy()->subDays(13)],
             [$waka, ApprovalAction::Reject, LetterStatus::DiajukanKeWaka, LetterStatus::Ditolak, 'Biaya sewa melampaui anggaran kegiatan. Ajukan kembali dengan rincian yang lebih hemat.', $now->copy()->subDays(12)],
-        ], [$osis]);
+        ], [[$osis, 'Surat "Sewa Panggung Pensi Akhir Tahun" ditolak. Catatan: Biaya sewa melampaui anggaran kegiatan. Ajukan kembali dengan rincian yang lebih hemat.', 'rejected']]);
     }
 
     /**
      * @param  array<string, mixed>  $attributes
      * @param  list<array{0: User, 1: ApprovalAction, 2: LetterStatus, 3: LetterStatus, 4: ?string, 5: Carbon}>  $approvals
-     * @param  list<User>  $notifyUsers
+     * @param  list<array{0: User, 1: string, 2: string}>  $notifyUsers  [user, message, event]
      */
     private function makeLetter(array $attributes, array $approvals, array $notifyUsers = []): Letter
     {
@@ -270,12 +270,13 @@ class SampleLetterSeeder extends Seeder
             ])->saveQuietly();
         }
 
-        foreach ($notifyUsers as $user) {
+        foreach ($notifyUsers as [$user, $message, $event]) {
             $user->notify(new LetterWorkflowNotification(
                 letterId: $letter->id,
                 letterTitle: $letter->title,
-                message: "Surat \"{$letter->title}\" menunggu tindakan Anda.",
+                message: $message,
                 status: $letter->status->value,
+                event: $event,
             ));
         }
 

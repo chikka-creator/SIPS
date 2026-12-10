@@ -1,4 +1,10 @@
 <x-app-layout>
+    @php
+        $blobStorage = app(\App\Services\BlobStorageService::class);
+        $kopUrl = $blobStorage->displayUrl('public', $values['kop_surat_path'] ?? null);
+        $wakaSignatureUrl = $blobStorage->displayUrl('public', $values['waka_signature_path'] ?? null);
+        $kepsekSignatureUrl = $blobStorage->displayUrl('public', $values['kepsek_signature_path'] ?? null);
+    @endphp
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-ink leading-tight">Pengaturan Sekolah</h2>
     </x-slot>
@@ -37,8 +43,8 @@
                     <h3 class="text-base font-semibold text-ink">Kop Surat</h3>
                     <p class="text-sm text-muted">Saat ini memakai gambar placeholder. Unggah file asli (PNG/JPG, maks 2 MB) untuk menggantinya.</p>
 
-                    @if(!empty($values['kop_surat_path']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($values['kop_surat_path']))
-                        <img src="{{ asset('storage/'.$values['kop_surat_path']) }}" alt="Kop surat saat ini" class="max-h-28 w-auto rounded border border-line">
+                    @if($kopUrl)
+                        <img src="{{ $kopUrl }}" alt="Kop surat saat ini" class="max-h-28 w-auto rounded border border-line">
                     @endif
 
                     <div>
@@ -64,8 +70,8 @@
                         </div>
                     </div>
 
-                    @if(!empty($values['waka_signature_path']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($values['waka_signature_path']))
-                        <img src="{{ asset('storage/'.$values['waka_signature_path']) }}" alt="Tanda tangan Waka saat ini" class="max-h-24 w-auto rounded border border-line bg-white">
+                    @if($wakaSignatureUrl)
+                        <img src="{{ $wakaSignatureUrl }}" alt="Tanda tangan Waka saat ini" class="max-h-24 w-auto rounded border border-line bg-white">
                     @endif
 
                     <div>
@@ -91,8 +97,8 @@
                         </div>
                     </div>
 
-                    @if(!empty($values['kepsek_signature_path']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($values['kepsek_signature_path']))
-                        <img src="{{ asset('storage/'.$values['kepsek_signature_path']) }}" alt="Tanda tangan Kepala Sekolah saat ini" class="max-h-24 w-auto rounded border border-line bg-white">
+                    @if($kepsekSignatureUrl)
+                        <img src="{{ $kepsekSignatureUrl }}" alt="Tanda tangan Kepala Sekolah saat ini" class="max-h-24 w-auto rounded border border-line bg-white">
                     @endif
 
                     <div>

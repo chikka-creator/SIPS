@@ -1,11 +1,9 @@
 @php
     $kopPath = $settings['kop_surat_path'] ?? null;
-    $kopIsDataUri = $kopPath && str_starts_with($kopPath, 'data:');
-    $kopExists = $kopIsDataUri || ($kopPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($kopPath));
-    $kopSrc = $kopIsDataUri ? $kopPath : ($kopPath ? asset('storage/'.$kopPath) : null);
+    $kopSrc = $kopPath ? app(\App\Services\BlobStorageService::class)->displayUrl('public', $kopPath) : null;
 @endphp
 
-@if($kopExists)
+@if($kopSrc)
     <img src="{{ $kopSrc }}" alt="Kop surat {{ $settings['school_name'] ?? 'sekolah' }}" style="width:100%; height:auto;">
 @else
     <div style="text-align:center; border-bottom:3px double #1e3a8a; padding-bottom:10px;">

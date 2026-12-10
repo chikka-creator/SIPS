@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSettingsRequest;
 use App\Models\Setting;
+use App\Services\BlobStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -60,11 +62,24 @@ class SettingController extends Controller
                 continue;
             }
 
+            $file = $request->file($field);
             $oldPath = Setting::getValue($settingKey);
-            $newPath = $request->file($field)->store('settings', 'public');
+            $blob = app(BlobStorageService::class);
 
-            if ($oldPath && ! str_contains($oldPath, 'placeholder') && Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
+            if ($blob->isConfigured('public')) {
+                $extension = strtolower($file->extension() ?: 'png');
+                $newPath = 'settings/'.Str::random(40).".{$extension}";
+                $blob->putFile('public', $newPath, $file, $file->getMimeType() ?: 'image/png');
+
+                if ($oldPath && ! str_contains($oldPath, 'placeholder')) {
+                    $blob->delete('public', $oldPath);
+                }
+            } else {
+                $newPath = $file->store('settings', 'public');
+
+                if ($oldPath && ! str_contains($oldPath, 'placeholder') && Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
             }
 
             Setting::setValue($settingKey, $newPath);

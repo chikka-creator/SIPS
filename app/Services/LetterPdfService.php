@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfInstance;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -69,6 +70,8 @@ class LetterPdfService
     {
         $settings = Setting::query()->pluck('value', 'key')->all();
 
+        $blob = app(BlobStorageService::class);
+
         foreach ($this->imageSettingKeys as $key) {
             $path = $settings[$key] ?? null;
 
@@ -76,14 +79,21 @@ class LetterPdfService
                 continue;
             }
 
-            $disk = Storage::disk('public');
+            $contents = null;
 
-            if (! $disk->exists($path)) {
+            if ($blob->isConfigured('public') && ! str_starts_with($path, 'http')) {
+                $contents = $blob->getContents('public', $path);
+            } elseif (str_starts_with($path, 'http')) {
+                $contents = Http::timeout(10)->get($path)->body() ?: null;
+            } elseif (Storage::disk('public')->exists($path)) {
+                $contents = Storage::disk('public')->get($path);
+            }
+
+            if ($contents === null || $contents === '') {
                 continue;
             }
 
-            $contents = $disk->get($path);
-            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $extension = strtolower(pathinfo((string) parse_url($path, PHP_URL_PATH), PATHINFO_EXTENSION));
             $mime = match ($extension) {
                 'jpg', 'jpeg' => 'image/jpeg',
                 'png' => 'image/png',

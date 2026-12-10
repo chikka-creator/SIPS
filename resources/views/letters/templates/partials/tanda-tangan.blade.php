@@ -7,13 +7,7 @@
             return null;
         }
 
-        if (str_starts_with($path, 'data:')) {
-            return $path;
-        }
-
-        return \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
-            ? asset('storage/'.$path)
-            : null;
+        return app(\App\Services\BlobStorageService::class)->displayUrl('public', $path);
     };
 
     $wakaSignature = $signatureSrc($settings['waka_signature_path'] ?? null);

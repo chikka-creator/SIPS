@@ -14,6 +14,7 @@ use App\Models\Organization;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\LetterPolicy;
+use App\Services\BlobStorageService;
 use App\Services\LetterPdfService;
 use App\Services\LetterWorkflowService;
 use Illuminate\Database\Eloquent\Builder;
@@ -283,10 +284,21 @@ class LetterController extends Controller
         $this->authorize('downloadFile', $letter);
 
         abort_unless(
-            $letter->mode === LetterMode::Upload && $letter->file_path && Storage::disk('local')->exists($letter->file_path),
+            $letter->mode === LetterMode::Upload && $letter->file_path,
             404,
             'File surat tidak ditemukan.'
         );
+
+        $blob = app(BlobStorageService::class);
+
+        if ($blob->isConfigured('private')) {
+            $response = $blob->downloadResponse('private', $letter->file_path, $this->downloadName($letter->title, $letter->file_path));
+            abort_unless($response, 404, 'File surat tidak ditemukan.');
+
+            return $response;
+        }
+
+        abort_unless(Storage::disk('local')->exists($letter->file_path), 404, 'File surat tidak ditemukan.');
 
         return Storage::disk('local')->download(
             $letter->file_path,
@@ -301,6 +313,16 @@ class LetterController extends Controller
 
         $letter->loadMissing('organization');
         $name = $attachment->original_name ?: $this->downloadName($letter->title, $attachment->file_path);
+
+        $blob = app(BlobStorageService::class);
+
+        if ($blob->isConfigured('private')) {
+            $response = $blob->downloadResponse('private', $attachment->file_path, $name);
+            abort_unless($response, 404, 'Lampiran tidak ditemukan.');
+
+            return $response;
+        }
+
         abort_unless(Storage::disk('local')->exists($attachment->file_path), 404, 'Lampiran tidak ditemukan.');
 
         return Storage::disk('local')->download($attachment->file_path, $name);
@@ -440,18 +462,28 @@ class LetterController extends Controller
     }
 
     /**
-     * Simpan file ke disk privat (local) dengan nama acak:
-     * letters/{id}/{prefix}-{random}.{ext}. SQL/tabel hanya menyimpan path.
+     * Simpan file privat dengan nama acak: letters/{id}/{prefix}-{random}.{ext}.
+     * Ke Vercel Blob (privat) bila token tersedia, selain itu disk local.
+     * Database hanya menyimpan pathname — formatnya sama di kedua jalur.
      */
     private function storePrivateFile(UploadedFile $file, Letter $letter, string $prefix): string
     {
         $extension = strtolower($file->extension() ?: 'bin');
         $directory = "letters/{$letter->id}";
         $filename = "{$prefix}-".Str::random(40).".{$extension}";
+        $pathname = "{$directory}/{$filename}";
+
+        $blob = app(BlobStorageService::class);
+
+        if ($blob->isConfigured('private')) {
+            $blob->putFile('private', $pathname, $file, $file->getMimeType() ?: 'application/octet-stream');
+
+            return $pathname;
+        }
 
         Storage::disk('local')->putFileAs($directory, $file, $filename);
 
-        return "{$directory}/{$filename}";
+        return $pathname;
     }
 
     private function storeAttachments(Request $request, Letter $letter): void
@@ -476,7 +508,19 @@ class LetterController extends Controller
 
     private function deletePrivateFile(?string $path): void
     {
-        if ($path && Storage::disk('local')->exists($path)) {
+        if (! $path) {
+            return;
+        }
+
+        $blob = app(BlobStorageService::class);
+
+        if ($blob->isConfigured('private')) {
+            $blob->delete('private', $path);
+
+            return;
+        }
+
+        if (Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
         }
     }

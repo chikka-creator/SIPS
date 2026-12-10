@@ -12,7 +12,8 @@ Project Vercel: `sips-smkn1-surabaya` (team `chikka-creators-projects`)
 | Database | Neon Postgres (marketplace Vercel, plan free) — koneksi pooled saat runtime |
 | Session/cache | Database (tabel hasil migrasi), queue `sync`, log ke `stderr` |
 | Aset frontend | Vite build ke `public/build`, disajikan sebagai static |
-| Storage runtime | `/tmp/storage` (filesystem serverless hanya bisa tulis di `/tmp`; diatur di `bootstrap/app.php` bila env `VERCEL` ada) |
+| Storage runtime | `/tmp/storage` untuk cache/view/session framework (diatur di `bootstrap/app.php` bila env `VERCEL` ada) |
+| File persisten | **Vercel Blob** — store privat `sips-uploads` untuk file surat/lampiran, store publik `sips-public` untuk kop & tanda tangan. Diakses dari PHP lewat REST API di `App\Services\BlobStorageService` (Vercel Blob tidak memiliki endpoint S3-compatible). Bila token kosong (lokal), fallback ke disk Laravel lokal/public dengan pathname yang sama |
 | Cache konfigurasi Laravel | `/tmp/*.php` lewat env `APP_*_CACHE` di `vercel.json` |
 
 ## Environment variables (Production)
@@ -26,6 +27,7 @@ Diatur lewat `vercel env add` (nilai rahasia tersimpan sebagai Secret):
 - `DB_HOST`, `DB_PORT=5432`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` — cadangan diskrit dari env Neon
 - `DB_NEON_ENDPOINT=<label pertama host pooled, termasuk akhiran -pooler>` — **wajib**: libpq di runtime Vercel tidak mengirim SNI, tanpa parameter endpoint ini Neon menolak koneksi pooled (`Endpoint ID is not specified`). Diimplementasikan di `App\Database\Connectors\PostgresConnector` (menambahkan `;options=endpoint=...` ke DSN). Jangan menaruh `options=...` di query `DB_URL`: config `options` Laravel harus array PDO options.
 - `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`, `FILESYSTEM_DISK=local`, `MAIL_MAILER=log`
+- `BLOB_READ_WRITE_TOKEN` (store privat `sips-uploads`) dan `PUBLIC_BLOB_READ_WRITE_TOKEN` (store publik `sips-public`) — dibuat/diikat ke project dengan `vercel storage create ... --type blob --access private|public` lalu `vercel storage connect <store> --auth token --add-rw-token --prefix BLOB|PUBLIC_BLOB --environment production`. Pathname placeholder default (`settings/kop-surat-placeholder.png`, `settings/tanda-tangan-placeholder.png`) sudah diunggah ke store publik.
 
 Sebagian nilai non-rahasia juga tertulis di `vercel.json` (`env`), yang berlaku saat fungsi berjalan.
 
@@ -55,7 +57,7 @@ vercel deploy --prod --yes
 
 ## Keterbatasan yang diketahui (serverless)
 
-- **Upload tidak persisten**: file surat, lampiran, kop, dan tanda tangan yang diunggah tersimpan di `/tmp` dan hilang saat container dingin/didaur ulang. Placeholder kop sengaja disalin ulang dari `resources/placeholders/` saat runtime. Untuk produksi sungguhan, pindahkan disk `local`/`public` ke object storage (mis. Vercel Blob / S3) — belum dikerjakan.
+- File surat, lampiran, kop, dan tanda tangan **persisten di Vercel Blob** (privat untuk surat/lampiran — diunduh lewat controller ber-otorisasi; publik untuk kop/tanda tangan — URL langsung). Database tetap hanya menyimpan pathname.
 - Tidak ada queue worker/scheduler persisten; queue memakai driver `sync`.
 - Deploy CLI saat ini tidak terhubung otomatis ke GitHub. Hubungkan repo di dashboard Vercel (project → Settings → Git) bila ingin deploy otomatis setiap push, atau tetap deploy manual dengan `vercel deploy --prod`.
 

@@ -12,3 +12,4 @@
 .env.*
 !.env.example
 /bootstrap/cache/*.php
+/public/index.php

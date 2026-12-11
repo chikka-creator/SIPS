@@ -8,7 +8,7 @@ Project Vercel: `sips-smkn1-surabaya` (team `chikka-creators-projects`)
 
 | Komponen | Pilihan |
 |---|---|
-| Runtime | Community runtime `vercel-php` (fungsi `api/index.php` meneruskan ke `public/index.php`) |
+| Runtime | Community runtime `vercel-php` (fungsi `api/index.php` adalah front controller Laravel mandiri — salinan bootstrap dari `public/index.php`). `public/index.php` dikecualikan dari deploy lewat `.vercelignore`: karena `public/` adalah `outputDirectory`, file itu akan disajikan Vercel sebagai statis pada `/` (browser mengunduh source PHP, bukan menjalankan aplikasi) mendahului rewrite ke fungsi. File lokalnya tetap utuh untuk Laragon/`artisan serve`; jaga `api/index.php` tetap sinkron dengannya |
 | Database | Neon Postgres (marketplace Vercel, plan free) — koneksi pooled saat runtime |
 | Session/cache | Database (tabel hasil migrasi), queue `sync`, log ke `stderr` |
 | Aset frontend | Vite build ke `public/build`, disajikan sebagai static |
